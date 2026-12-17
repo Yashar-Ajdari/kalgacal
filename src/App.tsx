@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { supabaseConfigured } from './lib/supabase'
@@ -8,6 +9,11 @@ import { Prayers } from './tabs/Prayers'
 import { Book } from './tabs/Book'
 import { Play } from './tabs/Play'
 import { Heart } from './components/Heart'
+import { WelcomeProvider } from './components/welcome/welcome'
+
+// Dev-only page for replaying the login animation (http://localhost:8080/preview).
+// In a production build import.meta.env.DEV is false, so this, and the page's code, is left out.
+const WelcomePreview = import.meta.env.DEV ? lazy(() => import('./dev/WelcomePreview')) : null
 
 function Routed() {
   const { loading } = useAuth()
@@ -21,6 +27,16 @@ function Routed() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      {WelcomePreview && (
+        <Route
+          path="/preview"
+          element={
+            <Suspense fallback={null}>
+              <WelcomePreview />
+            </Suspense>
+          }
+        />
+      )}
       <Route element={<AppLayout />}>
         <Route path="/prayers" element={<Prayers />} />
         <Route path="/book" element={<Book />} />
@@ -44,8 +60,10 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <FloatingHearts />
-        <Routed />
+        <WelcomeProvider>
+          <FloatingHearts />
+          <Routed />
+        </WelcomeProvider>
       </AuthProvider>
     </BrowserRouter>
   )
