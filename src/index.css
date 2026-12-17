@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/nunito';
+
+@theme {
+  /* surfaces & text */
+  --color-page: #fbf7f3;
+  --color-card: #fffdfb;
+  --color-ink: #4a4340;
+  --color-ink-soft: #8a807b;
+  --color-line: #efe6df;
+
+  /* Mariam = pink */
+  --color-pink: #e9a6b8;
+  --color-pink-deep: #d7849b;
+  --color-pink-soft: #f8e3e9;
+
+  /* Yashar = green */
+  --color-green: #9dc3a0;
+  --color-green-deep: #6fa076;
+  --color-green-soft: #e3efe4;
+
+  --font-serif: 'Fraunces Variable', 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+
+  --shadow-soft: 0 6px 24px -10px rgb(120 90 80 / 0.18), 0 2px 6px -2px rgb(120 90 80 / 0.08);
+  --ease-gentle: cubic-bezier(0.33, 1, 0.68, 1);
+
+  --animate-float: float 9s ease-in-out infinite;
+  --animate-fade-in: fade-in 400ms var(--ease-gentle) both;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+    50% { transform: translateY(-12px) rotate(var(--r, 0deg)); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+html, body, #root { min-height: 100%; }
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3 { font-family: var(--font-serif); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
