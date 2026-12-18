@@ -3,7 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { supabaseConfigured } from './lib/supabase'
 import { FloatingHearts } from './components/FloatingHearts'
-import { AppLayout } from './components/AppLayout'
+import { AppLayout, RequireAuth } from './components/AppLayout'
+import { Home } from './home/Home'
 import { Login } from './pages/Login'
 import { Prayers } from './tabs/Prayers'
 import { Book } from './tabs/Book'
@@ -37,12 +38,17 @@ function Routed() {
           }
         />
       )}
-      <Route element={<AppLayout />}>
-        <Route path="/prayers" element={<Prayers />} />
-        <Route path="/book" element={<Book />} />
-        <Route path="/play" element={<Play />} />
+      <Route element={<RequireAuth />}>
+        {/* Our Little Home: the room you land in, and get around from */}
+        <Route path="/" element={<Home />} />
+        <Route element={<AppLayout />}>
+          <Route path="/prayers" element={<Prayers />} />
+          <Route path="/book" element={<Book />} />
+          {/* not in the room yet (an arcade machine, one day) */}
+          <Route path="/play" element={<Play />} />
+        </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/prayers" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
@@ -58,7 +64,9 @@ export default function App() {
     )
   }
   return (
-    <BrowserRouter>
+    // useTransitions={false}: page changes happen straight away, so the zooms between the room
+    // and its pages (src/home/transitions.ts) can capture the new page.
+    <BrowserRouter useTransitions={false}>
       <AuthProvider>
         <WelcomeProvider>
           <FloatingHearts />

@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/fraunces/wght-italic.css'; /* our name on the shelf, and the little notes */
 @import '@fontsource-variable/nunito';
+@import '@fontsource/great-vibes/latin-400.css'; /* our names on the prayer mats */
 
 @theme {
   /* surfaces & text */
@@ -22,6 +24,7 @@
 
   --font-serif: 'Fraunces Variable', 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+  --font-script: 'Great Vibes', 'Snell Roundhand', cursive;
 
   --shadow-soft: 0 6px 24px -10px rgb(120 90 80 / 0.18), 0 2px 6px -2px rgb(120 90 80 / 0.08);
   --ease-gentle: cubic-bezier(0.33, 1, 0.68, 1);
@@ -51,10 +54,58 @@ body {
 
 h1, h2, h3 { font-family: var(--font-serif); }
 
+/* a slow, calm glow (the prayer mats' heart when all five are done) */
+.breathe {
+  animation: breathe 5.5s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.68; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .breathe { animation: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Moving between the room and its pages (see src/home/transitions.ts).
+   into: the room glides in towards the thing you tapped and fades; the page settles in.
+   home: the page fades back; the room glides out from that same thing. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+html[data-vt='into']::view-transition-old(root) {
+  transform-origin: var(--vt-x) var(--vt-y);
+  animation: vt-room-away 620ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+html[data-vt='into']::view-transition-new(root) {
+  animation: vt-page-in 520ms 200ms cubic-bezier(0.25, 0.7, 0.3, 1) both;
+}
+html[data-vt='home']::view-transition-old(root) {
+  animation: vt-page-out 300ms cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+html[data-vt='home']::view-transition-new(root) {
+  transform-origin: var(--vt-x) var(--vt-y);
+  animation: vt-room-back 700ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+html[data-vt='fade']::view-transition-old(root),
+html[data-vt='fade']::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+@keyframes vt-room-away {
+  to { transform: scale(1.9); opacity: 0; }
+}
+@keyframes vt-page-in {
+  from { transform: scale(0.97); opacity: 0; }
+}
+@keyframes vt-page-out {
+  to { transform: scale(0.98); opacity: 0; }
+}
+@keyframes vt-room-back {
+  from { transform: scale(1.9); opacity: 0; }
 }

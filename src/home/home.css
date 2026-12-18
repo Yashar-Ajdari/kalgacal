@@ -1,0 +1,336 @@
+/* Our Little Home: the room, its objects, and all their little movements.
+   Only transform and opacity ever move, so the iPhone's graphics chip does the work and
+   nothing has to be redrawn. Everything rests in a calm pose with reduced motion. */
+
+.room {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #f8eee8;
+  touch-action: manipulation; /* no double-tap zoom, no delay */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---- objects ------------------------------------------------------------------------ */
+
+.obj {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  border-radius: 14px;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button.obj {
+  cursor: pointer;
+}
+/* only the drawing's own tap area counts (e.g. the band along the fairy lights' string) */
+button.obj.tap-drawing {
+  pointer-events: none;
+}
+.obj:focus-visible {
+  box-shadow: 0 0 0 3px rgb(233 166 184 / 0.6);
+}
+.obj-body {
+  position: absolute;
+  inset: 0;
+  transition: transform 650ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+.obj[data-pressed] .obj-body {
+  transform: scale(0.965);
+  transition-duration: 160ms;
+}
+@media (hover: hover) {
+  button.obj:hover .obj-body {
+    transform: translateY(-2px) scale(1.015);
+  }
+  button.obj:hover .hang {
+    animation: nudge-swing 1.6s cubic-bezier(0.3, 0.6, 0.3, 1);
+  }
+}
+
+/* the little name tags */
+.obj-tag {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  translate: -50% 4px;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(255 253 251 / 0.85);
+  box-shadow: 0 4px 14px -6px rgb(120 90 80 / 0.25);
+  color: #6f6561;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 500ms ease,
+    translate 600ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+.obj-tag[data-show],
+.obj:focus-visible .obj-tag {
+  opacity: 1;
+  translate: -50% 0;
+}
+@media (hover: hover) {
+  button.obj:hover .obj-tag {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+/* ---- idle details: always gently moving --------------------------------------------- */
+
+.sway {
+  animation: sway var(--t, 6s) ease-in-out infinite;
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(calc(var(--a, 2deg) * -1));
+  }
+  75% {
+    transform: rotate(var(--a, 2deg));
+  }
+}
+
+.twinkle {
+  animation: twinkle var(--t, 4s) ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.glow {
+  animation: glow var(--t, 4s) ease-in-out infinite;
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(0.94);
+  }
+}
+
+.flicker {
+  animation: flicker var(--t, 2.4s) ease-in-out infinite;
+}
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(0.9, 1.07) rotate(-2deg);
+  }
+  55% {
+    transform: scale(1.05, 0.95) rotate(1.5deg);
+  }
+  80% {
+    transform: scale(0.96, 1.03);
+  }
+}
+
+.bob {
+  animation: bob var(--t, 3s) ease-in-out infinite;
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12%);
+  }
+}
+
+/* clouds: each cloud's strip is as wide as the sky, so -50% → 100% carries it right across */
+.drift {
+  animation: drift var(--t, 80s) linear infinite;
+  transform: translateX(var(--rest, 20%)); /* where it rests with reduced motion */
+}
+@keyframes drift {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.steam {
+  opacity: 0.4;
+  animation: steam var(--t, 5s) ease-in-out infinite;
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(22%) scaleX(0.8);
+  }
+  35% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-38%) scaleX(1.15);
+  }
+}
+
+/* every so often, one wisp of steam is a tiny heart */
+.steam-heart {
+  opacity: 0;
+  animation: steam-heart var(--t, 16s) ease-out infinite;
+}
+@keyframes steam-heart {
+  0% {
+    opacity: 0;
+    transform: translateY(60%) scale(0.6);
+  }
+  4% {
+    opacity: 0.85;
+  }
+  14% {
+    opacity: 0;
+    transform: translateY(-160%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-160%) scale(1);
+  }
+}
+
+/* ---- reactions to a touch --------------------------------------------------------- */
+
+.nudge-swing {
+  animation: nudge-swing 1.6s cubic-bezier(0.3, 0.6, 0.3, 1);
+}
+@keyframes nudge-swing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  14% {
+    transform: rotate(4.5deg);
+  }
+  36% {
+    transform: rotate(-3deg);
+  }
+  58% {
+    transform: rotate(1.6deg);
+  }
+  80% {
+    transform: rotate(-0.6deg);
+  }
+}
+
+.nudge-rustle {
+  animation: nudge-rustle 1s ease-out;
+}
+@keyframes nudge-rustle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(-3.5deg);
+  }
+  35% {
+    transform: rotate(3deg);
+  }
+  55% {
+    transform: rotate(-1.8deg);
+  }
+  75% {
+    transform: rotate(0.8deg);
+  }
+}
+
+.nudge-squish {
+  animation: nudge-squish 700ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+@keyframes nudge-squish {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(1.07, 0.86);
+  }
+  55% {
+    transform: scale(0.97, 1.04);
+  }
+  80% {
+    transform: scale(1.01, 0.99);
+  }
+}
+
+.heart-puff {
+  opacity: 0;
+  animation: heart-puff 1.9s ease-out;
+}
+@keyframes heart-puff {
+  0% {
+    opacity: 0;
+    transform: translateY(40%) scale(0.5);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-20%) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-260%) scale(1.15);
+  }
+}
+
+.tv-channel {
+  animation: tv-in 450ms ease-out;
+}
+@keyframes tv-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+/* while something is opened up big, the room behind it holds still */
+.room[data-overlay] .room-camera .idle,
+.room[data-overlay] .room-camera .idle * {
+  animation-play-state: paused;
+}
+
+/* With reduced motion everything simply rests (the global rule in index.css would otherwise
+   leave each one frozen at the end of its loop). */
+@media (prefers-reduced-motion: reduce) {
+  .idle,
+  .nudge-swing,
+  .nudge-rustle,
+  .nudge-squish,
+  button.obj .hang {
+    animation: none !important;
+  }
+  .steam {
+    opacity: 0.35;
+  }
+}

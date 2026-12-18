@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../lib/auth'
 import { WelcomeHeart, type WelcomeColors } from './WelcomeHeart'
 
-// Plays the "Welcome home ml" heart after a successful login. It lives above the pages so it
-// can keep going while the login page hands over to the app underneath.
+// Plays the "Welcome home ml" heart, and then the front door, after a successful login. It
+// lives above the pages so it can keep going while the login page hands over to the room
+// underneath. (Only after logging in: opening or refreshing the site goes straight in.)
 
 export const WELCOME_COLORS: Record<'pink' | 'green', WelcomeColors> = {
   // Mariam (and the default until we know who it is)
@@ -28,7 +29,7 @@ export function WelcomeProvider({ children }: { children: ReactNode }) {
   const [run, setRun] = useState<(Start & { id: number; reduced: boolean }) | null>(null)
 
   const start = useCallback((from: Start) => setRun({ ...from, id: Date.now(), reduced: reducedMotion() }), [])
-  const enter = useCallback(() => navigate('/prayers', { replace: true }), [navigate])
+  const enter = useCallback(() => navigate('/', { replace: true }), [navigate])
   const done = useCallback(() => setRun(null), [])
 
   return (

@@ -18,7 +18,7 @@ export function Login() {
   const [phase, setPhase] = useState<Phase>('idle')
 
   // Already logged in (e.g. opened /login by hand): go straight in, no ceremony.
-  if (session && phase === 'idle') return <Navigate to="/prayers" replace />
+  if (session && phase === 'idle') return <Navigate to="/" replace />
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()

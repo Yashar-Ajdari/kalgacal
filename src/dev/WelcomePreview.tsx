@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { WelcomeHeart, type WelcomeControls } from '../components/welcome/WelcomeHeart'
 import { WELCOME_COLORS } from '../components/welcome/welcome'
-import { Header } from '../components/Header'
-import { TabBar } from '../components/TabBar'
-import { Prayers } from '../tabs/Prayers'
+import { Home } from '../home/Home'
 import { Heart } from '../components/Heart'
 
 // DEV ONLY: http://localhost:8080/preview while `npm run dev` is running. It is not part of the
 // production build at all (see App.tsx).
 //
-// Plays the login "Welcome home ml" animation on demand over a copy of the login page, with
-// the Prayers tab appearing underneath just like the real thing.
+// Plays the login "Welcome home ml" animation (heart, front door, and in) on demand over a
+// copy of the login page, with Our Little Home appearing underneath just like the real thing.
 // Handy URL options: ?color=green&speed=0.25&t=600&reduced=1  (t = jump to that moment, paused)
+// The controls can be tucked away (bottom corner) to see the whole room.
 
 type Color = 'pink' | 'green'
 type Run = { id: number; label: HTMLElement | null; card: HTMLElement | null; reduced: boolean }
@@ -26,6 +25,7 @@ export default function WelcomePreview() {
   const [run, setRun] = useState<Run | null>(null)
   const [entered, setEntered] = useState(false)
   const [paused, setPaused] = useState(false)
+  const [tucked, setTucked] = useState(params.get('controls') === '0')
 
   const controls = useRef<WelcomeControls | null>(null)
   const labelRef = useRef<HTMLSpanElement>(null)
@@ -85,9 +85,15 @@ export default function WelcomePreview() {
     if (scrubRef.current) scrubRef.current.max = String(c.duration)
     ;(window as unknown as { __welcome?: WelcomeControls }).__welcome = c // for poking at in the console
     if (firstSeek.current !== null) {
-      c.seek(firstSeek.current)
-      firstSeek.current = null
-      setPaused(true)
+      // On the next frame, so it lands on the animation that stays (in development React
+      // starts everything twice, and the first one is thrown away).
+      const ms = firstSeek.current
+      requestAnimationFrame(() => {
+        if (firstSeek.current === null) return
+        firstSeek.current = null
+        controls.current?.seek(ms)
+        setPaused(true)
+      })
     }
   }, [])
 
@@ -115,16 +121,8 @@ export default function WelcomePreview() {
 
   return (
     <>
-      {/* the app, as it appears once the animation hands over */}
-      {entered && (
-        <div className="mx-auto flex min-h-dvh max-w-5xl flex-col">
-          <Header />
-          <TabBar />
-          <main className="flex-1 px-5 pt-4 pb-28 md:pb-10">
-            <Prayers />
-          </main>
-        </div>
-      )}
+      {/* the room, as it appears once the animation hands over */}
+      {entered && <Home />}
 
       {/* a copy of the login page (mirrors src/pages/Login.tsx); stays mounted so scrubbing back works */}
       <div className="fixed inset-0 z-20 overflow-auto" style={{ visibility: entered ? 'hidden' : 'visible' }}>
@@ -174,8 +172,19 @@ export default function WelcomePreview() {
       )}
 
       {/* controls */}
+      {tucked && (
+        <button
+          type="button"
+          onClick={() => setTucked(false)}
+          className="fixed right-3 z-[60] h-11 rounded-full bg-card/95 px-4 text-sm shadow-soft"
+          style={{ bottom: 'max(env(safe-area-inset-bottom), 0.75rem)' }}
+        >
+          Controls
+        </button>
+      )}
       <div
-        className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-md space-y-3 rounded-2xl bg-card/95 p-3 text-sm shadow-soft"
+        className="fixed inset-x-3 z-[60] mx-auto max-w-md space-y-3 rounded-2xl bg-card/95 p-3 text-sm shadow-soft"
+        style={{ bottom: 'max(env(safe-area-inset-bottom), 0.75rem)', display: tucked ? 'none' : undefined }}
         onKeyDown={(e) => e.stopPropagation()} // so using the sliders doesn't count as "skip"
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -210,6 +219,9 @@ export default function WelcomePreview() {
             />
             Reduced motion
           </label>
+          <button type="button" className={`${button} ml-auto`} onClick={() => setTucked(true)}>
+            Hide
+          </button>
         </div>
         <label className="flex items-center gap-3">
           <span className="w-12 text-ink-soft">Speed</span>

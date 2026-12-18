@@ -20,6 +20,12 @@ const BOTTOM: Pt = { x: 0, y: 215 }
 export const HEART_CENTER: Pt = { x: 0, y: 48 }
 export const HEART_BOX = { w: 352, h: 345 }
 
+// For hanging the heart on the door: how wide its outline is, roughly where the tops of the
+// letters reach, and the dip between the two lobes (where the ribbon ties on).
+export const HEART_WIDTH = 2 * (A + R)
+export const HEART_TOP = -R - 34
+export const HEART_DIP: Pt = { x: 0, y: -Math.sqrt(R * R - A * A) }
+
 // Words
 const INSET = 0.2 // em: lowers the baseline so the middle of the letters sits on the outline
 const WORD_END = -53 * deg // "Welcome" ends here on the left lobe, just short of the dip

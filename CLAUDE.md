@@ -23,10 +23,18 @@ Calm, light and soft; never loud or blinding. Pink for Mariam, green for Yashar.
 
 ## Features
 
-- **Prayer tracker**: both of us tick off our five daily prayers, with day, month and year views.
+- **Prayer tracker** (`src/tabs/Prayers.tsx`, table `prayers`): both of us tick off our five daily prayers, with day, month and year views. Opened by tapping our two prayer mats in the room; the heart where the mats meet fills in (green for Yashar, pink for Mariam) as we each pray today. Each day can hold religious quotes we leave for each other (table `prayer_quotes`).
+- **The prayer mats**: Yashar's (black) and Mariam's (ivory) lie side by side, lined up and never overlapping. The man leads the prayer, so Yashar's sits slightly further forward (in the direction the arches point, i.e. up the room, towards the wall) and Mariam's slightly behind it (nearer the front of the screen). Keep it that way.
 - **Our Book**: a growing book of sticky notes placed on random pages.
 - **Mini-games**: hidden games that get revealed like little events.
 - **"Welcome home" login heart**: a loving animation that plays after logging in.
+- **Our Little Home**: the illustrated room you land in after login (`src/home/`). The fridge holds our photobooth strips (private Supabase Storage bucket `photobooth`).
+- **Special dates calendar** (not built yet): the wall calendar in the room will one day hold our special dates (days together, anniversaries, memories). It's no longer linked to prayers.
+
+## Inside jokes: never "fix" these
+
+- **"georgeous"** (on the tiny notes hanging from the fairy lights) is spelled that way **on purpose**. It's an inside joke. Keep that exact spelling everywhere and never correct it to "gorgeous".
+- The other note says **"butt ahh"**. Also exactly as written.
 
 ## How to work with me
 
