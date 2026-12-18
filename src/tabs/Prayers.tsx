@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Heart } from '../components/Heart'
 import { HomeButton } from '../components/HomeButton'
-import { START, addDays, addMonths, daysInMonth, monthOf, parseDay, prefetchPrayers, usePrayers, useToday } from '../lib/prayers'
+import { START, STARTS, addDays, addMonths, daysInMonth, monthOf, parseDay, prefetchPrayers, usePrayers, useToday } from '../lib/prayers'
 import { DayView } from './prayers/DayView'
 import { MonthView } from './prayers/MonthView'
 import { YearView, monthsOf } from './prayers/YearView'
@@ -18,7 +18,9 @@ import './prayers/prayers.css'
 //
 // Switch with Day / Month / Year at the top, or pinch on a phone; it zooms like a calendar
 // app. Arrows, a sideways swipe or the ← → keys go to the day (or month, or year) before or
-// after. Nothing before the start date in src/config.ts is shown, and nothing after today.
+// after. Each of us has our own start date (src/config.ts): days before yours look empty for
+// you. Nothing before the first of them is shown, and no day after today. The year view can
+// also look ahead to a year one of us hasn't started yet (it's all empty until then).
 
 type Level = 'day' | 'month' | 'year'
 const DEPTH: Record<Level, number> = { year: 0, month: 1, day: 2 }
@@ -29,6 +31,8 @@ export function Prayers() {
   const [level, setLevel] = useState<Level>('day')
   // the day picked, or null to stay on today (so it moves on at midnight)
   const [picked, setPicked] = useState<string | null>(null)
+  // a year after this one, looked at in the year view (the day picked stays as it was)
+  const [laterYear, setLaterYear] = useState<string | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   const mover = useRef<HTMLDivElement>(null)
   const top = useRef<HTMLDivElement>(null)
@@ -37,8 +41,11 @@ export function Prayers() {
   const within = (d: string) => (d < START ? START : d > today ? today : d)
   const focus = within(picked ?? today)
   const month = monthOf(focus)
-  const year = focus.slice(0, 4)
+  const year = level === 'year' && laterYear ? laterYear : focus.slice(0, 4)
   const open = (m: string) => m >= monthOf(START) && m <= monthOf(today)
+  // the year view goes from the first start date's year to this year, or a start date's year
+  // if that's later
+  const lastYear = String(Math.max(...[today, STARTS.green, STARTS.pink].map((d) => Number(d.slice(0, 4)))))
 
   const v = usePrayers(!started ? [] : level === 'year' ? monthsOf(year).filter(open) : [month])
   // the rest of this year (and the month before) fetched ahead, so moving around is instant
@@ -53,29 +60,39 @@ export function Prayers() {
   /** a month's day to open: the one we're on, today, or the same date */
   const dayIn = (m: string) => (m === month ? focus : m === monthOf(today) ? today : sameDayIn(m))
 
+  /** a year in the year view: one still to come is just looked at; otherwise its same date is picked */
+  const showYear = (y: string) => {
+    if (y > today.slice(0, 4)) return setLaterYear(y)
+    setLaterYear(null)
+    pick(sameDayIn(`${y}-${focus.slice(5, 7)}`))
+  }
+
   /** where the arrows go: the day, month or year before (-1) or after (1), if there is one */
-  const next = (dir: -1 | 1): string | null => {
+  const next = (dir: -1 | 1): (() => void) | null => {
     if (level === 'day') {
       const d = addDays(focus, dir)
-      return d < START || d > today ? null : d
+      return d < START || d > today ? null : () => pick(d)
     }
     if (level === 'month') {
       const m = addMonths(month, dir)
-      return open(m) ? sameDayIn(m) : null
+      return open(m) ? () => pick(sameDayIn(m)) : null
     }
     const y = String(Number(year) + dir)
-    return y < START.slice(0, 4) || y > today.slice(0, 4) ? null : sameDayIn(`${y}-${focus.slice(5, 7)}`)
+    return y < START.slice(0, 4) || y > lastYear ? null : () => showYear(y)
   }
 
   const step = (dir: -1 | 1) => {
-    const d = next(dir)
-    if (!d || isZooming()) return
-    flushSync(() => pick(d))
+    const go = next(dir)
+    if (!go || isZooming()) return
+    flushSync(go)
     if (mover.current) slideIn(mover.current, dir)
   }
   const toToday = () => {
     if (isZooming()) return
-    flushSync(() => setPicked(null))
+    flushSync(() => {
+      setPicked(null)
+      setLaterYear(null)
+    })
     if (mover.current) slideIn(mover.current, 1)
   }
 
@@ -87,6 +104,7 @@ export function Prayers() {
     const key = finer === 'day' ? `day:${to}` : `month:${monthOf(to)}`
     zoomLevel(dir, key, stage.current, top.current, () => {
       setLevel(lvl)
+      setLaterYear(null)
       pick(to)
       window.scrollTo(0, 0)
     })
@@ -97,8 +115,8 @@ export function Prayers() {
   gestures.current = {
     canStep: (dir) => next(dir) !== null,
     step: (dir, dx) => {
-      const d = next(dir)
-      if (d && mover.current && !isZooming()) slideAway(mover.current, dir, dx, () => pick(d))
+      const go = next(dir)
+      if (go && mover.current && !isZooming()) slideAway(mover.current, dir, dx, go)
     },
     canZoom: (dir) => (dir === 'in' ? level !== 'day' : level !== 'year'),
     zoom: (dir, x, y) => {

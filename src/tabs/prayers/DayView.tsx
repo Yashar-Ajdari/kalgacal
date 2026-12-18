@@ -1,11 +1,12 @@
 import type { MouseEvent } from 'react'
 import { Heart } from '../../components/Heart'
-import { PRAYERS, addDays, countOf, togglePrayer, type PrayersView, type Who } from '../../lib/prayers'
+import { PRAYERS, STARTS, addDays, countOf, countsFor, parseDay, togglePrayer, type PrayersView, type Who } from '../../lib/prayers'
 import { calm } from './motion'
 import { Problems, SaveNote, Stepper, TONE, Tick, TodayButton, dateLong } from './parts'
 
 // One day: my five prayers, big, to tick off; the other person's underneath, smaller and
-// just to see. (If my profile can't be found, both are shown just to see.)
+// just to see. (If my profile can't be found, both are shown just to see.) Before someone's
+// own start date their card is empty: no circles, just a note of when they begin.
 
 type Props = {
   day: string
@@ -46,15 +47,20 @@ export function DayView({ day, today, v, onPrev, onNext, onToday }: Props) {
       </div>
       {/* keyed by day: a new day's circles just appear, only real taps animate */}
       <Mine key={`m${day}`} who={main} name={v.names[main]} bits={m[main]} day={day} canTick={ready && v.mine === main} ready={ready} />
-      <Theirs key={`t${day}`} who={other} name={v.names[other]} bits={m[other]} ready={ready} />
+      <Theirs key={`t${day}`} who={other} name={v.names[other]} bits={m[other]} day={day} ready={ready} />
       <SaveNote at={v.saveFailedAt} />
     </div>
   )
 }
 
+/** "From 1 January" (with the year too, if it's not the same year as the day). */
+const fromLabel = (who: Who, day: string) =>
+  `From ${parseDay(STARTS[who]).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(STARTS[who].slice(0, 4) !== day.slice(0, 4) && { year: 'numeric' }) })}`
+
 /** My five prayers: a big row each, the whole row a tap target. */
 function Mine({ who, name, bits, day, canTick, ready }: { who: Who; name: string; bits: number; day: string; canTick: boolean; ready: boolean }) {
   const n = countOf(bits)
+  const active = countsFor(who, day)
   const tap = (i: number, e: MouseEvent<HTMLButtonElement>) => {
     const on = (bits & (1 << i)) === 0
     togglePrayer(day, i)
@@ -77,35 +83,60 @@ function Mine({ who, name, bits, day, canTick, ready }: { who: Who; name: string
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: TONE[who].main }} />
           <span className="font-serif text-[17px]">{name}</span>
         </span>
-        <Count n={n} who={who} />
+        {active ? <Count n={n} who={who} /> : <span className="text-[14px] text-ink-soft">{fromLabel(who, day)}</span>}
       </header>
-      <ul className={`transition-opacity duration-500 ${ready ? '' : 'opacity-50'}`}>
-        {PRAYERS.map((p, i) => {
-          const on = (bits & (1 << i)) !== 0
-          return (
-            <li key={p}>
-              <button
-                type="button"
-                aria-pressed={on}
-                aria-label={p}
-                disabled={!canTick}
-                onClick={(e) => tap(i, e)}
-                className="flex h-[62px] w-full items-center justify-between rounded-[20px] pr-2.5 pl-3.5 text-left transition-colors duration-200 enabled:hover:bg-page/70 enabled:active:bg-page"
-              >
-                <span className="font-serif text-[20px] text-ink">{p}</span>
-                <Tick on={on} who={who} size={40} />
-              </button>
+      {active ? (
+        <ul className={`transition-opacity duration-500 ${ready ? '' : 'opacity-50'}`}>
+          {PRAYERS.map((p, i) => {
+            const on = (bits & (1 << i)) !== 0
+            return (
+              <li key={p}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={p}
+                  disabled={!canTick}
+                  onClick={(e) => tap(i, e)}
+                  className="flex h-[62px] w-full items-center justify-between rounded-[20px] pr-2.5 pl-3.5 text-left transition-colors duration-200 enabled:hover:bg-page/70 enabled:active:bg-page"
+                >
+                  <span className="font-serif text-[20px] text-ink">{p}</span>
+                  <Tick on={on} who={who} size={40} />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        // not started yet: the five names, faded, with nothing to tick
+        <ul className="opacity-45">
+          {PRAYERS.map((p) => (
+            <li key={p} className="flex h-[62px] items-center pl-3.5 font-serif text-[20px] text-ink-soft">
+              {p}
             </li>
-          )
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
 
 /** The other person's day: smaller, just to see. */
-function Theirs({ who, name, bits, ready }: { who: Who; name: string; bits: number; ready: boolean }) {
+function Theirs({ who, name, bits, day, ready }: { who: Who; name: string; bits: number; day: string; ready: boolean }) {
   const n = countOf(bits)
+  if (!countsFor(who, day)) {
+    // not started yet: just their name and when they begin
+    return (
+      <section className="mt-4 rounded-[24px] bg-card/60 px-3 py-2.5 shadow-soft" aria-label={`${name}'s prayers: ${fromLabel(who, day)}`}>
+        <header className="flex items-center justify-between px-1.5">
+          <span className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full opacity-60" style={{ background: TONE[who].main }} />
+            <span className="font-serif text-[15px] text-ink-soft">{name}</span>
+          </span>
+          <span className="text-[13px] text-ink-soft">{fromLabel(who, day)}</span>
+        </header>
+      </section>
+    )
+  }
   return (
     <section className="mt-4 rounded-[24px] bg-card/75 px-3 pt-2.5 pb-3 shadow-soft" aria-label={`${name}'s prayers: ${n} of 5`}>
       <header className="flex items-center justify-between px-1.5">

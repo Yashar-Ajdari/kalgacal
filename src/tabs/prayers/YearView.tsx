@@ -1,8 +1,9 @@
-import { ALL_FIVE, START, countOf, daysOf, parseDay, type PrayersView, type Who } from '../../lib/prayers'
+import { ALL_FIVE, START, countOf, countsFor, daysOf, parseDay, type PrayersView, type Who } from '../../lib/prayers'
 import { Problems, Stepper, TONE, TodayButton, monthName } from './parts'
 
 // A whole year at a glance: every day a little square, its left half tinted green as far as
 // Yashar got that day and its right half pink as far as Mariam got. Tap a month to open it.
+// Before someone's own start date their half is left pale, like a day still to come.
 
 type Props = {
   year: string
@@ -58,6 +59,8 @@ export function YearView({ year, today, v, onPrev, onNext, onToday, onPick }: Pr
 }
 
 const tint = (who: Who, n: number) => `rgb(${TONE[who].rgb} / ${(0.22 + (0.78 * n) / 5).toFixed(2)})`
+const ON = '#f1e8e0' // a day that counts, nothing prayed yet
+const OFF = '#f8f3ee' // a day that doesn't count (yet)
 
 function MiniMonth({ month, today, v, onPick }: { month: string; today: string; v: PrayersView; onPick: () => void }) {
   const lead = (parseDay(`${month}-01`).getDay() + 6) % 7
@@ -83,19 +86,22 @@ function MiniMonth({ month, today, v, onPick }: { month: string; today: string; 
         {daysOf(month).map((d) => {
           const on = d >= START && d <= today
           const m = v.marks(d)
-          const g = countOf(m.green)
-          const p = countOf(m.pink)
+          const half = (who: Who) => {
+            if (!countsFor(who, d)) return { background: OFF }
+            const n = countOf(m[who])
+            return n ? { background: tint(who, n) } : undefined
+          }
           return (
             <span
               key={d}
               data-pt={`day:${d}`}
               className="flex aspect-square overflow-hidden rounded-[3px]"
-              style={{ background: on ? '#f1e8e0' : '#f8f3ee', boxShadow: d === today ? '0 0 0 1.25px rgb(138 128 123 / .7)' : undefined }}
+              style={{ background: on ? ON : OFF, boxShadow: d === today ? '0 0 0 1.25px rgb(138 128 123 / .7)' : undefined }}
             >
               {on && (
                 <>
-                  <span className="h-full w-1/2" style={g ? { background: tint('green', g) } : undefined} />
-                  <span className="h-full w-1/2" style={p ? { background: tint('pink', p) } : undefined} />
+                  <span className="h-full w-1/2" style={half('green')} />
+                  <span className="h-full w-1/2" style={half('pink')} />
                 </>
               )}
             </span>
@@ -112,7 +118,7 @@ function Scale() {
     <div className="mt-4 flex items-center justify-center gap-2 text-[12.5px] text-ink-soft" aria-hidden="true">
       <span>None</span>
       {[0, 1, 3, 5].map((n) => (
-        <span key={n} className="flex h-3 w-3 overflow-hidden rounded-[3px]" style={{ background: '#f1e8e0' }}>
+        <span key={n} className="flex h-3 w-3 overflow-hidden rounded-[3px]" style={{ background: ON }}>
           {n > 0 && (
             <>
               <span className="h-full w-1/2" style={{ background: tint('green', n) }} />

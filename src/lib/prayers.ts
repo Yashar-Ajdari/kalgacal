@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { START_DATE } from '../config'
+import { PRAYER_START_DATES } from '../config'
 import { supabase } from './supabase'
 
 // Our prayers: who has ticked off which of the five prayers, on which day.
@@ -23,8 +23,12 @@ export type DayMarks = Record<Who, number>
 // Days are plain "2027-03-12" strings. "Today" is always the date in the UK, so the day turns
 // over at midnight UK time, wherever either of us happens to be.
 
-/** The first day the tracker shows (src/config.ts). */
-export const START = START_DATE
+/** The first day each of us tracks (src/config.ts). Yashar is green, Mariam is pink. */
+export const STARTS: Record<Who, string> = { green: PRAYER_START_DATES.yashar, pink: PRAYER_START_DATES.mariam }
+/** The tracker's first day: whichever of us starts first. Nothing before it is shown. */
+export const START = STARTS.green < STARTS.pink ? STARTS.green : STARTS.pink
+/** Whether a day counts for one of us: on or after their own start date. */
+export const countsFor = (who: Who, day: string) => day >= STARTS[who]
 const pad = (n: number) => String(n).padStart(2, '0')
 /** "2027-03-12" for a Date, read on this device's own calendar (only used for date maths). */
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -305,7 +309,8 @@ export const prefetchPrayers = (monthKeys: string[]) => ensure(monthKeys)
 
 /** Tick or untick one of my prayers. Shows at once; saved in the background. */
 export function togglePrayer(day: string, prayer: number) {
-  if (!me || day < START || day > ukToday()) return
+  const mine = people?.find((p) => p.id === me)?.color
+  if (!me || !mine || !countsFor(mine, day) || day > ukToday()) return
   const key = `${day}|${prayer}`
   const was = (bitsOf(day, me) & (1 << prayer)) !== 0
   if (!saved.has(key)) saved.set(key, was)
@@ -360,7 +365,8 @@ function marksFor(day: string): DayMarks {
   const out: DayMarks = { green: 0, pink: 0 }
   const m = marks.get(day)
   if (!m || !people) return out
-  for (const p of people) out[p.color] = m.get(p.id) ?? 0
+  // ticks from before someone's start date stay saved, but don't show or count
+  for (const p of people) out[p.color] = countsFor(p.color, day) ? (m.get(p.id) ?? 0) : 0
   return out
 }
 
