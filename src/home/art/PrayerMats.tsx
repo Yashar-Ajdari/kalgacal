@@ -1,7 +1,7 @@
-import { useNow, script } from './kit'
+import { script } from './kit'
 import { MAT, MatHeart } from './MatHeart'
 import type { ArtProps } from '../objects'
-import { START, countOf, dayKey, monthOf, usePrayers } from '../../lib/prayers'
+import { START, countOf, monthOf, usePrayers, useToday } from '../../lib/prayers'
 
 // Our two prayer mats, side by side on the floor, lined up and facing the same way, edge to
 // edge without overlapping. Yashar's (left) is deep charcoal, Mariam's (right) soft ivory.
@@ -144,7 +144,7 @@ function Mat({ f, dark, name }: { f: Frame; dark: boolean; name: string }) {
 
 export function PrayerMats(_: ArtProps) {
   // today's ticks, for the heart (nothing before the tracker's start date)
-  const today = dayKey(useNow())
+  const today = useToday()
   const started = today >= START
   const p = usePrayers(started ? [monthOf(today)] : [])
   const m = started ? p.marks(today) : { green: 0, pink: 0 }

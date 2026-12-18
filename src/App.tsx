@@ -41,8 +41,9 @@ function Routed() {
       <Route element={<RequireAuth />}>
         {/* Our Little Home: the room you land in, and get around from */}
         <Route path="/" element={<Home />} />
+        {/* the prayer tracker has its own header (Home + Day / Month / Year) */}
+        <Route path="/prayers" element={<Prayers />} />
         <Route element={<AppLayout />}>
-          <Route path="/prayers" element={<Prayers />} />
           <Route path="/book" element={<Book />} />
           {/* not in the room yet (an arcade machine, one day) */}
           <Route path="/play" element={<Play />} />

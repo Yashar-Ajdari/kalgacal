@@ -54,9 +54,14 @@ button.obj.tap-drawing {
   }
 }
 
-/* the little name tags */
+/* the little name tags, always drawn above everything else in the room (otherwise things
+   further forward, like the mugs' steam, would cover the tags of things behind them) */
+.room-camera {
+  isolation: isolate; /* keeps the tags' z-index inside the room, under the menu and close-ups */
+}
 .obj-tag {
   position: absolute;
+  z-index: 10;
   left: 50%;
   top: calc(100% + 6px);
   translate: -50% 4px;

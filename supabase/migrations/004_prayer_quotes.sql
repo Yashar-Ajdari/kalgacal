@@ -1,3 +1,5 @@
+-- NOT NEEDED YET: the quotes come later (the tracker doesn't show them for now).
+--
 -- Quotes we leave for each other on a day in the prayer tracker: a verse, a hadith, a du'a...
 -- Each has its words and, if we like, where it's from (e.g. "Qur'an 94:6").
 --
