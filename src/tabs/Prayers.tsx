@@ -5,25 +5,39 @@ import { HomeButton } from '../components/HomeButton'
 import { START, STARTS, addDays, addMonths, daysInMonth, monthOf, parseDay, prefetchPrayers, usePrayers, useToday } from '../lib/prayers'
 import { DayView } from './prayers/DayView'
 import { MonthView } from './prayers/MonthView'
+import { Levels } from './prayers/parts'
+import { Share } from './prayers/Share'
 import { YearView, monthsOf } from './prayers/YearView'
 import { isZooming, slideAway, slideIn, useGestures, zoomLevel, type Gestures } from './prayers/motion'
 import './prayers/prayers.css'
 
 // Our prayer tracker, opened by tapping the prayer mats in the room.
 //
-//   Day:   my five prayers, big, to tick off; the other person's underneath, smaller, just
-//          to see. Always opens on today (UK time) and moves on by itself at midnight.
-//   Month: a calendar; each day shows how many we each prayed. Tap a day to open it.
-//   Year:  every day of the year as a little square. Tap a month to open it.
+// It's gentle and it's yours: each of us only sees our own prayers, with nothing that looks
+// like a score, a missed day or a gap. Underneath the day, "Share with wife" / "Share with
+// husband" lets the other one of us see your prayers too (off unless you turn it on). Until
+// they've shared, you see nothing of theirs at all.
+//
+//   Day:   my five prayers, big, to tick off (and, if the other one of us shares, theirs
+//          underneath, smaller, just to see). Always opens on today (UK time) and moves on by
+//          itself at midnight.
+//   Month: a calendar; a little dot under each day for each prayer I ticked. Tap a day to open it.
+//   Year:  every day of the year as a little square, tinted on the days I prayed. Tap a month
+//          to open it.
 //
 // Switch with Day / Month / Year at the top, or pinch on a phone; it zooms like a calendar
 // app. Arrows, a sideways swipe or the ← → keys go to the day (or month, or year) before or
 // after. Each of us has our own start date (src/config.ts): days before yours look empty for
 // you. Nothing before the first of them is shown, and no day after today. The year view can
-// also look ahead to a year one of us hasn't started yet (it's all empty until then).
+// also look ahead to the year of your own start date (it's all empty until then).
 
 type Level = 'day' | 'month' | 'year'
 const DEPTH: Record<Level, number> = { year: 0, month: 1, day: 2 }
+const LEVELS: [Level, string][] = [
+  ['day', 'Day'],
+  ['month', 'Month'],
+  ['year', 'Year'],
+]
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export function Prayers() {
@@ -43,11 +57,10 @@ export function Prayers() {
   const month = monthOf(focus)
   const year = level === 'year' && laterYear ? laterYear : focus.slice(0, 4)
   const open = (m: string) => m >= monthOf(START) && m <= monthOf(today)
-  // the year view goes from the first start date's year to this year, or a start date's year
-  // if that's later
-  const lastYear = String(Math.max(...[today, STARTS.green, STARTS.pink].map((d) => Number(d.slice(0, 4)))))
-
   const v = usePrayers(!started ? [] : level === 'year' ? monthsOf(year).filter(open) : [month])
+  // the year view goes from the first start date's year to this year, or my own start date's
+  // year if that's later
+  const lastYear = String(Math.max(...[today, ...(v.mine ? [STARTS[v.mine]] : [])].map((d) => Number(d.slice(0, 4)))))
   // the rest of this year (and the month before) fetched ahead, so moving around is instant
   const ahead = [...monthsOf(year), addMonths(month, -1)].filter(open).join(',')
   useEffect(() => {
@@ -158,7 +171,7 @@ export function Prayers() {
     >
       <div ref={top} className="grid grid-cols-[44px_1fr_44px] items-center gap-2 sm:grid-cols-[7rem_1fr_7rem]">
         <HomeButton compact />
-        {started ? <Levels level={level} onChange={(l) => zoomTo(l)} /> : <span />}
+        {started ? <Levels all={LEVELS} level={level} onChange={(l) => zoomTo(l)} /> : <span />}
         <span />
       </div>
 
@@ -186,36 +199,7 @@ export function Prayers() {
           </div>
         </div>
       )}
-    </div>
-  )
-}
-
-/** Day / Month / Year, with a little pill that slides across. */
-function Levels({ level, onChange }: { level: Level; onChange: (l: Level) => void }) {
-  const all: [Level, string][] = [
-    ['day', 'Day'],
-    ['month', 'Month'],
-    ['year', 'Year'],
-  ]
-  const at = all.findIndex(([l]) => l === level)
-  return (
-    <div className="relative mx-auto grid w-full max-w-[16.5rem] grid-cols-3 rounded-full bg-line/80 p-1">
-      <span
-        className="absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-card shadow-soft transition-transform duration-300 ease-gentle"
-        style={{ transform: `translateX(${at * 100}%)` }}
-        aria-hidden="true"
-      />
-      {all.map(([l, label]) => (
-        <button
-          key={l}
-          type="button"
-          aria-pressed={level === l}
-          onClick={() => onChange(l)}
-          className={`relative h-10 rounded-full text-[15px] transition-colors duration-300 ${level === l ? 'text-ink' : 'text-ink-soft hover:text-ink'}`}
-        >
-          {label}
-        </button>
-      ))}
+      {started && level === 'day' && <Share v={v} />}
     </div>
   )
 }

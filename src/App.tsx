@@ -7,6 +7,7 @@ import { AppLayout, RequireAuth } from './components/AppLayout'
 import { Home } from './home/Home'
 import { Login } from './pages/Login'
 import { Prayers } from './tabs/Prayers'
+import { Together } from './tabs/Together'
 import { Book } from './tabs/Book'
 import { Play } from './tabs/Play'
 import { Heart } from './components/Heart'
@@ -43,6 +44,8 @@ function Routed() {
         <Route path="/" element={<Home />} />
         {/* the prayer tracker has its own header (Home + Day / Month / Year) */}
         <Route path="/prayers" element={<Prayers />} />
+        {/* our "together" calendar, from the calendar on the wall */}
+        <Route path="/calendar" element={<Together />} />
         <Route element={<AppLayout />}>
           <Route path="/book" element={<Book />} />
           {/* not in the room yet (an arcade machine, one day) */}

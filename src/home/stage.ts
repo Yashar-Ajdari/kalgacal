@@ -34,12 +34,15 @@ export type Stage = {
 }
 
 export function computeStage(vw: number, vh: number, insets: Insets): Stage {
-  const layout: Layout = vw / vh < 1 ? 'portrait' : 'landscape'
-  const room = ROOM[layout]
   const top = insets.top + TOP_BAR
   const bw = Math.max(1, vw - insets.left - insets.right)
   const bh = Math.max(1, vh - top - insets.bottom)
-  const k = Math.min(bw / room.w, bh / room.h, MAX_SCALE[layout])
+  const fit = (l: Layout) => Math.min(bw / ROOM[l].w, bh / ROOM[l].h, MAX_SCALE[l])
+  // Tall screens get the tall room. So does a squarish window, where the wide room would
+  // come out small and the tall one much bigger.
+  const layout: Layout = vw < vh || (fit('landscape') < 0.8 && fit('portrait') > fit('landscape') * 1.2) ? 'portrait' : 'landscape'
+  const room = ROOM[layout]
+  const k = fit(layout)
   return {
     layout,
     k,

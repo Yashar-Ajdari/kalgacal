@@ -175,6 +175,7 @@ export function WelcomeHeart({ label, card, colors, reduced, onEnter, onDone, on
   const hazeCam = useRef<HTMLDivElement>(null)
   const heartCam = useRef<HTMLDivElement>(null)
   const swing = useRef<HTMLDivElement>(null)
+  const panelSwing = useRef<HTMLDivElement>(null)
   const doorwayGlow = useRef<HTMLDivElement>(null)
   const spill = useRef<SVGSVGElement>(null)
   const spillGlow = useRef<HTMLDivElement>(null)
@@ -369,7 +370,10 @@ export function WelcomeHeart({ label, card, colors, reduced, onEnter, onDone, on
       add(sceneCam.current, [{ opacity: 0 }, { opacity: 1 }], DOOR_IN, SOFT)
 
       // ----- the door swings open, and warm light spills out ------------------------------
-      add(swing.current, [{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${DOOR_OPEN}deg)` }], SWING, SWAY_OPEN)
+      // (the door and the heart hanging on it swing together: one move, on both)
+      for (const el of [panelSwing.current, swing.current]) {
+        add(el, [{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${DOOR_OPEN}deg)` }], SWING, SWAY_OPEN)
+      }
       add(doorwayGlow.current, [{ opacity: 0 }, { opacity: 1 }], SPILL, SOFT)
       add(spill.current, [{ opacity: 0 }, { opacity: 1 }], SPILL, SOFT)
       // the heart's glow becoming the light from inside: it drifts into the doorway and grows
@@ -505,6 +509,8 @@ export function WelcomeHeart({ label, card, colors, reduced, onEnter, onDone, on
   })
   const fullLayer = 'absolute inset-0'
   const camera: React.CSSProperties = { transformOrigin: '0 0', willChange: 'transform' }
+  /** how deep the door's swing looks */
+  const doorDepth: React.CSSProperties = { perspective: `${door.dh * 2.4}px`, perspectiveOrigin: `${door.centre.x}px ${door.centre.y}px` }
 
   return (
     <div
@@ -538,12 +544,20 @@ export function WelcomeHeart({ label, card, colors, reduced, onEnter, onDone, on
               <DoorSpill d={door} id={id} spillRef={spill} />
             </div>
 
-            {/* the door and the heart hanging on it: they swing open together */}
-            <div className={fullLayer} style={{ perspective: `${door.dh * 2.4}px`, perspectiveOrigin: `${door.centre.x}px ${door.centre.y}px` }}>
-              <div ref={swing} className={fullLayer} style={{ transformOrigin: `${door.hinge.x}px ${door.hinge.y}px`, willChange: 'transform' }}>
-                <div ref={panelCam} className={fullLayer} style={{ ...camera, opacity: 0 }}>
+            {/* the door. It swings inwards, into the house, so the wall and frame are in front
+                of it: it's only ever seen through the doorway (as it swings, its arched top would
+                otherwise show over the frame near the hinge) */}
+            <div ref={panelCam} className={fullLayer} style={{ ...camera, opacity: 0, clipPath: `path('${door.opening}')` }}>
+              <div className={fullLayer} style={doorDepth}>
+                <div ref={panelSwing} className={fullLayer} style={{ transformOrigin: `${door.hinge.x}px ${door.hinge.y}px`, willChange: 'transform' }}>
                   <DoorPanel d={door} id={id} ribbonTo={dip} ribbon={`rgb(${mix(line, PAGE, 0.25)})`} />
                 </div>
+              </div>
+            </div>
+
+            {/* the heart hanging on the door, swinging open with it */}
+            <div className={fullLayer} style={doorDepth}>
+              <div ref={swing} className={fullLayer} style={{ transformOrigin: `${door.hinge.x}px ${door.hinge.y}px`, willChange: 'transform' }}>
 
                 {/* the haze: a pre-made soft gradient that only moves, grows and fades */}
                 <div ref={hazeCam} className={fullLayer} style={camera}>

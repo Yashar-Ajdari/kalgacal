@@ -1,0 +1,23 @@
+/* How the prayer tracker and our together calendar move (see motion.ts). */
+
+.pt-stage {
+  touch-action: pan-y; /* up and down still scrolls the page; sideways swipes and pinches are ours */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Zooming between Day, Month and Year (motion.ts sets the animations).
+   The header (Home + Day / Month / Year) stays put, its little pill sliding across live. */
+html[data-vt='levels']::view-transition-old(root),
+html[data-vt='levels']::view-transition-new(root) {
+  animation: none;
+  transform-origin: 0 0;
+}
+html[data-vt='levels']::view-transition-group(pt-keep),
+html[data-vt='levels']::view-transition-new(pt-keep) {
+  animation: none;
+}
+html[data-vt='levels']::view-transition-old(pt-keep) {
+  display: none;
+}

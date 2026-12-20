@@ -1,4 +1,5 @@
-type Props = { className?: string; size?: number }
+/** size: in pixels, or a share of what it sits in ("80%") */
+type Props = { className?: string; size?: number | string }
 
 export function Heart({ className = '', size = 16 }: Props) {
   return (

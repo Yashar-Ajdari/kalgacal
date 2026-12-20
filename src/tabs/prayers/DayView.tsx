@@ -1,12 +1,13 @@
 import type { MouseEvent } from 'react'
 import { Heart } from '../../components/Heart'
-import { PRAYERS, STARTS, addDays, countOf, countsFor, parseDay, togglePrayer, type PrayersView, type Who } from '../../lib/prayers'
+import { ALL_FIVE, PRAYERS, STARTS, addDays, countsFor, parseDay, togglePrayer, type PrayersView, type Who } from '../../lib/prayers'
 import { calm } from './motion'
 import { Problems, SaveNote, Stepper, TONE, Tick, TodayButton, dateLong } from './parts'
 
-// One day: my five prayers, big, to tick off; the other person's underneath, smaller and
-// just to see. (If my profile can't be found, both are shown just to see.) Before someone's
-// own start date their card is empty: no circles, just a note of when they begin.
+// One day: my five prayers, big, to tick off. Just mine: the other person's only show
+// underneath (smaller, just to see) if they've chosen to share them. No counts or scores, only
+// a little heart once all five are done. Before someone's own start date their card is empty:
+// no circles, just a note of when they begin.
 
 type Props = {
   day: string
@@ -19,8 +20,8 @@ type Props = {
 
 export function DayView({ day, today, v, onPrev, onNext, onToday }: Props) {
   const m = v.marks(day)
+  // (if my profile can't be found: an empty card, nothing to tick)
   const main: Who = v.mine ?? 'green'
-  const other: Who = main === 'green' ? 'pink' : 'green'
   const ready = v.status === 'ready'
 
   return (
@@ -46,8 +47,8 @@ export function DayView({ day, today, v, onPrev, onNext, onToday }: Props) {
         <Problems v={v} />
       </div>
       {/* keyed by day: a new day's circles just appear, only real taps animate */}
-      <Mine key={`m${day}`} who={main} name={v.names[main]} bits={m[main]} day={day} canTick={ready && v.mine === main} ready={ready} />
-      <Theirs key={`t${day}`} who={other} name={v.names[other]} bits={m[other]} day={day} ready={ready} />
+      <Mine key={`m${day}`} who={main} name={v.names[main]} bits={v.mine ? m[main] : 0} day={day} canTick={ready && v.mine === main} ready={ready} />
+      {v.theirs && <Theirs key={`t${day}`} who={v.theirs} name={v.names[v.theirs]} bits={m[v.theirs]} day={day} ready={ready} />}
       <SaveNote at={v.saveFailedAt} />
     </div>
   )
@@ -59,7 +60,6 @@ const fromLabel = (who: Who, day: string) =>
 
 /** My five prayers: a big row each, the whole row a tap target. */
 function Mine({ who, name, bits, day, canTick, ready }: { who: Who; name: string; bits: number; day: string; canTick: boolean; ready: boolean }) {
-  const n = countOf(bits)
   const active = countsFor(who, day)
   const tap = (i: number, e: MouseEvent<HTMLButtonElement>) => {
     const on = (bits & (1 << i)) === 0
@@ -83,7 +83,7 @@ function Mine({ who, name, bits, day, canTick, ready }: { who: Who; name: string
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: TONE[who].main }} />
           <span className="font-serif text-[17px]">{name}</span>
         </span>
-        {active ? <Count n={n} who={who} /> : <span className="text-[14px] text-ink-soft">{fromLabel(who, day)}</span>}
+        {active ? <AllFive on={bits === ALL_FIVE} who={who} /> : <span className="text-[14px] text-ink-soft">{fromLabel(who, day)}</span>}
       </header>
       {active ? (
         <ul className={`transition-opacity duration-500 ${ready ? '' : 'opacity-50'}`}>
@@ -120,9 +120,8 @@ function Mine({ who, name, bits, day, canTick, ready }: { who: Who; name: string
   )
 }
 
-/** The other person's day: smaller, just to see. */
+/** The other person's day, when they share it: smaller, just to see. */
 function Theirs({ who, name, bits, day, ready }: { who: Who; name: string; bits: number; day: string; ready: boolean }) {
-  const n = countOf(bits)
   if (!countsFor(who, day)) {
     // not started yet: just their name and when they begin
     return (
@@ -138,13 +137,13 @@ function Theirs({ who, name, bits, day, ready }: { who: Who; name: string; bits:
     )
   }
   return (
-    <section className="mt-4 rounded-[24px] bg-card/75 px-3 pt-2.5 pb-3 shadow-soft" aria-label={`${name}'s prayers: ${n} of 5`}>
+    <section className="mt-4 rounded-[24px] bg-card/75 px-3 pt-2.5 pb-3 shadow-soft" aria-label={`${name}'s prayers`}>
       <header className="flex items-center justify-between px-1.5">
         <span className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full" style={{ background: TONE[who].main }} />
           <span className="font-serif text-[15px]">{name}</span>
         </span>
-        <Count n={n} who={who} small />
+        <AllFive on={bits === ALL_FIVE} who={who} small />
       </header>
       <ul className={`mt-2 grid grid-cols-5 transition-opacity duration-500 ${ready ? '' : 'opacity-50'}`}>
         {PRAYERS.map((p, i) => {
@@ -163,13 +162,16 @@ function Theirs({ who, name, bits, day, ready }: { who: Who; name: string; bits:
   )
 }
 
-function Count({ n, who, small = false }: { n: number; who: Who; small?: boolean }) {
-  if (n === 5) {
-    return (
-      <span className={`flex items-center gap-1.5 text-ink-soft ${small ? 'text-[13px]' : 'text-[14px]'}`}>
-        All five <Heart size={small ? 11 : 13} className={who === 'green' ? 'text-green' : 'text-pink'} />
-      </span>
-    )
-  }
-  return <span className={`text-ink-soft tabular-nums ${small ? 'text-[13px]' : 'text-[14px]'}`}>{n} of 5</span>
+/** A little heart, once all five are done (and nothing at all before that). */
+function AllFive({ on, who, small = false }: { on: boolean; who: Who; small?: boolean }) {
+  return (
+    <span
+      className={`grid place-items-center transition duration-500 ease-gentle ${on ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
+      role="img"
+      aria-label="All five"
+      aria-hidden={!on}
+    >
+      <Heart size={small ? 12 : 15} className={who === 'green' ? 'text-green' : 'text-pink'} />
+    </span>
+  )
 }

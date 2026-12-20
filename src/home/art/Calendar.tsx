@@ -1,9 +1,8 @@
 import { C, Svg, heartPath, sans, serif, useNow, useUid } from './kit'
 import type { ArtProps } from '../objects'
 
-// A paper calendar hanging from a nail, showing today's date. One day it'll open our special
-// dates (days together, anniversaries, memories); for now it swings gently on its nail when
-// touched (or hovered on a laptop).
+// A paper calendar hanging from a nail, showing today's date. Tapping it opens our "together"
+// calendar (src/tabs/Together.tsx); it swings gently on its nail when hovered on a laptop.
 
 const W = 130
 const H = 176

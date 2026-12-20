@@ -1,7 +1,8 @@
 import { useEffect, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
+import './motion.css'
 
-// How the prayer tracker moves:
+// How the prayer tracker moves (and our together calendar, between its Month and Year):
 //
 //   zoomLevel  Day ⇄ Month ⇄ Year, like a calendar app: zooming in, the page grows out of the
 //              thing you picked (a day in the month, a month in the year); zooming out, it

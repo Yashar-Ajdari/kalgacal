@@ -80,6 +80,13 @@ export function Home() {
 
   const { k, ox, oy } = stage
   const Opened = opened?.o.opens
+  // Name tags stay readable however small the room is drawn. When the whole room is tiny
+  // (a phone turned sideways) they're a touch smaller and sit a touch closer, so they still
+  // fit in the gaps between things.
+  const tagStyle = {
+    fontSize: k < 0.6 ? 10.5 : Math.max(12, Math.min(15, 13 * k)),
+    ['--tag-gap' as string]: `${Math.min(6, Math.round(7 * k))}px`,
+  } as CSSProperties
 
   return (
     <div
@@ -120,7 +127,7 @@ export function Home() {
             >
               <span className="obj-body">{art}</span>
               {o.tag && (
-                <span className="obj-tag" data-show={tags || undefined} style={{ fontSize: Math.max(12, Math.min(15, 13 * k)) }}>
+                <span className="obj-tag" data-show={tags || undefined} style={tagStyle}>
                   {o.label}
                 </span>
               )}

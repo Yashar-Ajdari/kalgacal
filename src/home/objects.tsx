@@ -61,12 +61,13 @@ export type HomeObject = {
 
 export const HOME_OBJECTS: HomeObject[] = [
   {
-    // (one day: our special dates)
+    // opens our "together" calendar
     id: 'calendar',
-    label: 'Calendar',
-    tappable: true,
+    label: 'Our calendar',
+    to: '/calendar',
+    tag: true,
     ratio: 176 / 130,
-    place: { portrait: { x: 238, y: 66, w: 130 }, landscape: { x: 150, y: 66, w: 130 } },
+    place: { portrait: { x: 238, y: 62, w: 130 }, landscape: { x: 150, y: 62, w: 130 } },
     Art: Calendar,
   },
   {
@@ -75,7 +76,7 @@ export const HOME_OBJECTS: HomeObject[] = [
     to: '/book',
     tag: true,
     ratio: 120 / 80,
-    place: { portrait: { x: 110, y: 325, w: 80 }, landscape: { x: 974, y: 231, w: 80 } },
+    place: { portrait: { x: 122, y: 313, w: 80 }, landscape: { x: 958, y: 231, w: 80 } },
     Art: Book,
   },
   {
@@ -84,7 +85,7 @@ export const HOME_OBJECTS: HomeObject[] = [
     tappable: true,
     tag: true,
     ratio: 234 / 172,
-    place: { portrait: { x: 214, y: 282, w: 172 }, landscape: { x: 128, y: 290, w: 172 } },
+    place: { portrait: { x: 214, y: 286, w: 172 }, landscape: { x: 128, y: 306, w: 172 } },
     Art: Tv,
   },
   {
@@ -116,7 +117,7 @@ export const HOME_OBJECTS: HomeObject[] = [
     id: 'shelf',
     label: 'Shelf',
     ratio: 76 / 198,
-    place: { portrait: { x: 16, y: 262, w: 198 }, landscape: { x: 880, y: 168, w: 198 } },
+    place: { portrait: { x: 16, y: 250, w: 198 }, landscape: { x: 880, y: 168, w: 198 } },
     Art: Shelf,
   },
   {
@@ -124,7 +125,7 @@ export const HOME_OBJECTS: HomeObject[] = [
     label: 'Plant',
     tappable: true,
     ratio: 182 / 92,
-    place: { portrait: { x: 308, y: 568, w: 78 }, landscape: { x: 1080, y: 356, w: 100 } },
+    place: { portrait: { x: 308, y: 580, w: 72 }, landscape: { x: 1072, y: 356, w: 100 } },
     Art: Plant,
   },
   {
@@ -142,16 +143,17 @@ export const HOME_OBJECTS: HomeObject[] = [
     to: '/prayers',
     tag: true,
     ratio: MATS_RATIO,
-    place: { portrait: { x: 92, y: 574, w: 210 }, landscape: { x: 462, y: 548, w: 276 } },
+    place: { portrait: { x: 92, y: 574, w: 210 }, landscape: { x: 462, y: 530, w: 276 } },
     Art: PrayerMats,
   },
   {
-    // on the phone, a little table against the wall between the fridge and the TV
+    // on the phone, a little table on the floor between the fridge and the TV, just below
+    // the book (with room for the book's name tag above the steam)
     id: 'mugs',
     label: 'Our mugs',
     tappable: true,
     ratio: 92 / 128,
-    place: { portrait: { x: 116, y: 452, w: 96 }, landscape: { x: 300, y: 560, w: 128 } },
+    place: { portrait: { x: 116, y: 478, w: 96 }, landscape: { x: 300, y: 560, w: 128 } },
     Art: Mugs,
   },
   {

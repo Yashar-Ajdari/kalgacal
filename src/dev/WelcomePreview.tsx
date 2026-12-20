@@ -9,17 +9,15 @@ import { Heart } from '../components/Heart'
 //
 // Plays the login "Welcome home ml" animation (heart, front door, and in) on demand over a
 // copy of the login page, with Our Little Home appearing underneath just like the real thing.
-// Handy URL options: ?color=green&speed=0.25&t=600&reduced=1  (t = jump to that moment, paused)
+// Handy URL options: ?speed=0.25&t=600&reduced=1  (t = jump to that moment, paused)
 // The controls can be tucked away (bottom corner) to see the whole room.
 
-type Color = 'pink' | 'green'
 type Run = { id: number; label: HTMLElement | null; card: HTMLElement | null; reduced: boolean }
 
 const clampSpeed = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0.25, v)) : 1)
 
 export default function WelcomePreview() {
   const [params] = useState(() => new URLSearchParams(window.location.search))
-  const [color, setColor] = useState<Color>(params.get('color') === 'green' ? 'green' : 'pink')
   const [speed, setSpeed] = useState(() => clampSpeed(Number(params.get('speed') ?? 1)))
   const [reduced, setReduced] = useState(params.get('reduced') === '1')
   const [run, setRun] = useState<Run | null>(null)
@@ -162,7 +160,7 @@ export default function WelcomePreview() {
           label={run.label}
           card={run.card}
           reduced={run.reduced}
-          colors={WELCOME_COLORS[color]}
+          colors={WELCOME_COLORS}
           onEnter={() => {
             forcedEnter.current = true
           }}
@@ -194,20 +192,6 @@ export default function WelcomePreview() {
           <button type="button" className={`${button} w-20`} onClick={togglePlay}>
             {paused ? '▶ Play' : '❚❚ Pause'}
           </button>
-          <div className="flex overflow-hidden rounded-xl border border-line">
-            {(['pink', 'green'] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setColor(c)}
-                className={`h-11 px-3 transition duration-300 ease-gentle ${
-                  color === c ? (c === 'pink' ? 'bg-pink-soft text-pink-deep' : 'bg-green-soft text-green-deep') : ''
-                }`}
-              >
-                {c === 'pink' ? 'Mariam' : 'Yashar'}
-              </button>
-            ))}
-          </div>
           <label className="flex h-11 items-center gap-1.5 px-1 text-ink-soft">
             <input
               type="checkbox"

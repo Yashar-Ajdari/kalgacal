@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Garland, garlandGeometry } from './art/Garland'
 import { CloseButton, Overlay, type OpenProps } from './Overlay'
+import { readInsets } from './stage'
 
 // Tap the fairy lights and we zoom right in on them, close enough to read the two tiny notes
 // hanging there. It's the same string of lights, just drawn big, so the zoom lines up
@@ -16,7 +17,9 @@ export function LightsCloseUp({ from, box, layout, onClose }: OpenProps) {
   const view = useMemo(() => {
     const { spot } = garlandGeometry(w, h)
     const k = from.width / w // the room's own pixels per unit, right now
-    const width = Math.min(window.innerWidth, 900)
+    // clear of the notch on a phone turned sideways, where the ends then fade out softly
+    const insets = readInsets()
+    const width = Math.min(window.innerWidth - insets.left - insets.right, 900)
     const zoom = zoomFor(window.innerWidth)
     const height = h * zoom
     // the bit of the room the close-up shows, so it can grow out of exactly that spot
@@ -30,7 +33,7 @@ export function LightsCloseUp({ from, box, layout, onClose }: OpenProps) {
   }, [from, w, h])
 
   // no background of its own: it floats over the softly blurred room. Where it's narrower
-  // than the screen (laptops), the string fades out at its ends.
+  // than the screen (laptops, a phone turned sideways), the string fades out at its ends.
   const fadeEnds = view.width < window.innerWidth ? 'linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent)' : undefined
 
   return (

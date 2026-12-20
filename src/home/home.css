@@ -63,10 +63,10 @@ button.obj.tap-drawing {
   position: absolute;
   z-index: 10;
   left: 50%;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--tag-gap, 6px));
   translate: -50% 4px;
   white-space: nowrap;
-  padding: 3px 10px;
+  padding: 0.25em 0.8em;
   border-radius: 999px;
   background: rgb(255 253 251 / 0.85);
   box-shadow: 0 4px 14px -6px rgb(120 90 80 / 0.25);

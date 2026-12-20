@@ -1,15 +1,13 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { parseDay, retryPrayers, type PrayersView, type Who } from '../../lib/prayers'
 
-// Small pieces shared by the Day, Month and Year views.
+// Small pieces shared by the Day, Month and Year views (and our together calendar).
 
 /** Yashar is green, Mariam is pink. */
 export const TONE: Record<Who, { main: string; deep: string; soft: string; rgb: string }> = {
   green: { main: '#9dc3a0', deep: '#6fa076', soft: '#e3efe4', rgb: '157 195 160' },
   pink: { main: '#e9a6b8', deep: '#d7849b', soft: '#f8e3e9', rgb: '233 166 184' },
 }
-/** Always in this order, like our mats: Yashar's first. */
-export const BOTH: Who[] = ['green', 'pink']
 
 export const dateLong = (d: string, withYear: boolean) =>
   parseDay(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(withYear && { year: 'numeric' }) })
@@ -30,6 +28,34 @@ export function Tick({ on, who, size, quiet = false }: { on: boolean; who: Who; 
         <path d="M6.5 12.5l3.6 3.6 7.4-8.2" />
       </svg>
     </span>
+  )
+}
+
+/** Day / Month / Year (or just Month / Year), with a little pill that slides across. */
+export function Levels<L extends string>({ all, level, onChange }: { all: [L, string][]; level: L; onChange: (l: L) => void }) {
+  const at = all.findIndex(([l]) => l === level)
+  return (
+    <div
+      className="relative mx-auto grid w-full rounded-full bg-line/80 p-1"
+      style={{ gridTemplateColumns: `repeat(${all.length}, minmax(0, 1fr))`, maxWidth: `${5.5 * all.length}rem` }}
+    >
+      <span
+        className="absolute top-1 bottom-1 left-1 rounded-full bg-card shadow-soft transition-transform duration-300 ease-gentle"
+        style={{ width: `calc((100% - 0.5rem) / ${all.length})`, transform: `translateX(${at * 100}%)` }}
+        aria-hidden="true"
+      />
+      {all.map(([l, label]) => (
+        <button
+          key={l}
+          type="button"
+          aria-pressed={level === l}
+          onClick={() => onChange(l)}
+          className={`relative h-10 rounded-full text-[15px] transition-colors duration-300 ${level === l ? 'text-ink' : 'text-ink-soft hover:text-ink'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -129,18 +155,5 @@ export function SaveNote({ at }: { at: number }) {
     <p className="mt-3 animate-fade-in text-center text-[14px] text-ink-soft" role="status">
       That tick didn't save. Check the connection and try again.
     </p>
-  )
-}
-
-/** Who's who: a dot in each of our colours. */
-export function Legend({ names }: { names: Record<Who, string> }) {
-  return (
-    <div className="mt-3 flex items-center justify-center gap-5 text-[13px] text-ink-soft" aria-hidden="true">
-      {BOTH.map((who) => (
-        <span key={who} className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full" style={{ background: TONE[who].main }} /> {names[who]}
-        </span>
-      ))}
-    </div>
   )
 }

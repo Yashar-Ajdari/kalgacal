@@ -1,7 +1,7 @@
 import { script } from './kit'
 import { MAT, MatHeart } from './MatHeart'
 import type { ArtProps } from '../objects'
-import { START, countOf, monthOf, usePrayers, useToday } from '../../lib/prayers'
+import { usePrayers } from '../../lib/prayers'
 
 // Our two prayer mats, side by side on the floor, lined up and facing the same way, edge to
 // edge without overlapping. Yashar's (left) is deep charcoal, Mariam's (right) soft ivory.
@@ -11,9 +11,9 @@ import { START, countOf, monthOf, usePrayers, useToday } from '../../lib/prayers
 // Both have an arched top (a mihrab), a thin double gold border that follows it, a cream
 // tassel fringe, and our names in gold script along the outer border.
 //
-// Across the line where the two mats meet sits one heart, half on each mat; each half fills in
-// as that person ticks off today's prayers (see MatHeart.tsx). Tapping the mats opens the
-// prayer tracker.
+// Across the line where the two mats meet sits one gold heart, half on each mat: just part of
+// the pattern (see MatHeart.tsx). The mats show nothing about anyone's prayers, no fill and no
+// glow. Tapping them opens the prayer tracker.
 //
 // Each mat is designed flat, as if seen from above (bottom middle at 0,0, the arch pointing
 // up), then laid down on the floor in perspective: the far end a little narrower and the
@@ -143,11 +143,8 @@ function Mat({ f, dark, name }: { f: Frame; dark: boolean; name: string }) {
 }
 
 export function PrayerMats(_: ArtProps) {
-  // today's ticks, for the heart (nothing before the tracker's start date)
-  const today = useToday()
-  const started = today >= START
-  const p = usePrayers(started ? [monthOf(today)] : [])
-  const m = started ? p.marks(today) : { green: 0, pink: 0 }
+  // just our names, for the mats (no prayers are fetched here)
+  const p = usePrayers([])
 
   return (
     <svg viewBox={`${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true" focusable="false">
@@ -161,7 +158,7 @@ export function PrayerMats(_: ArtProps) {
       {/* the heart, across the line where the two mats meet */}
       <g transform={lyingAt([0, -HEART_UP])}>
         <g transform="scale(1 1.25)">
-          <MatHeart s={HEART} green={countOf(m.green)} pink={countOf(m.pink)} idleClass="idle" />
+          <MatHeart s={HEART} />
         </g>
       </g>
     </svg>
