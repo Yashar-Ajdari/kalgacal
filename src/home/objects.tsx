@@ -3,6 +3,7 @@ import type { Layout } from './stage'
 import { Book } from './art/Book'
 import { Bouquet } from './art/Bouquet'
 import { Calendar } from './art/Calendar'
+import { CAP_HOOK_X, CAP_RATIO, Cap } from './art/Cap'
 import { Fridge } from './art/Fridge'
 import { Garland } from './art/Garland'
 import { Mugs } from './art/Mugs'
@@ -30,6 +31,8 @@ import type { OpenProps } from './Overlay'
 export type ArtProps = {
   /** how many times it has been tapped (things that react in place use this) */
   taps: number
+  /** something's opened up big in the room, so it holds still behind it */
+  paused?: boolean
   /** its box, in room units */
   w: number
   h: number
@@ -47,7 +50,7 @@ export type HomeObject = {
   to?: string
   /** opens up big right here in the room when tapped (the fridge, the fairy lights) */
   opens?: ComponentType<OpenProps>
-  /** reacts to taps right here in the room instead (the TV, the plant...) */
+  /** reacts to taps right here in the room instead (the plant, the mugs, the TV...) */
   tappable?: boolean
   /** only its drawing's own tap area counts, not its whole box (the fairy lights' string) */
   tapDrawingOnly?: boolean
@@ -80,6 +83,10 @@ export const HOME_OBJECTS: HomeObject[] = [
     Art: Book,
   },
   {
+    // our little channel, playing right here in the room: a tap anywhere on it (screen or
+    // cabinet, so it's easy to hit on a phone) flicks it over to the next channel
+    // (src/home/tv/TvScreen.tsx). The only thing in the room that changes when tapped
+    // instead of opening up.
     id: 'tv',
     label: 'TV',
     tappable: true,
@@ -94,7 +101,7 @@ export const HOME_OBJECTS: HomeObject[] = [
     opens: FridgeView,
     tag: true,
     ratio: 180 / 100,
-    place: { portrait: { x: 12, y: 342, w: 100 }, landscape: { x: 800, y: 322, w: 104 } },
+    place: { portrait: { x: 12, y: 364, w: 100 }, landscape: { x: 800, y: 322, w: 104 } },
     Art: Fridge,
   },
   {
@@ -172,6 +179,20 @@ export const HOME_OBJECTS: HomeObject[] = [
     ratio: 50 / 70,
     place: { portrait: { x: 10, y: 668, w: 74 } },
     Art: GreenCushion,
+  },
+  {
+    // Mariam's cap, hanging by its strap from a hook under the shelf (its top is the shelf's
+    // underside). On the phone it hangs over the fridge, so the fridge stands a little lower
+    // to leave room for it.
+    id: 'cap',
+    label: 'Mariam’s cap',
+    tappable: true,
+    ratio: CAP_RATIO,
+    place: {
+      portrait: { x: 84 - CAP_HOOK_X * 48, y: 314, w: 48 },
+      landscape: { x: 889 - CAP_HOOK_X * 58, y: 232, w: 58 },
+    },
+    Art: Cap,
   },
   {
     id: 'garland',

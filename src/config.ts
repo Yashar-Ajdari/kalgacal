@@ -6,6 +6,12 @@ export const PRAYER_START_DATES = {
   mariam: '2027-01-01',
 }
 
-// The day we met. Our together calendar starts here: nothing before it can be marked, and the
+// The day we first spoke, online. The TV in the room counts the days since.
+export const FIRST_SPOKE = '2021-07-19'
+
+// The day we first met in person. Our together calendar starts here: nothing before it can be marked, and the
 // days before it in that first month look faded.
 export const MET = '2025-08-07'
+
+// The day we became official. The TV in the room counts the days since.
+export const OFFICIAL = '2026-01-01'

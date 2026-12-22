@@ -33,7 +33,7 @@ export function Home() {
   const [taps, setTaps] = useState<Record<string, number>>({})
   const [tags, setTags] = useState(false)
   const tagTimer = useRef(0)
-  const [opened, setOpened] = useState<{ o: HomeObject; from: Rect; box: Box; el: HTMLElement } | null>(null)
+  const [opened, setOpened] = useState<{ o: HomeObject; from: Rect; box: Box; el: HTMLElement; at: { x: number; y: number } | null } | null>(null)
 
   const showTags = useCallback((ms: number) => {
     setTags(true)
@@ -72,7 +72,8 @@ export function Home() {
       const to = o.to
       zoomTransition('into', { x: r.left + r.width / 2, y: r.top + r.height / 2 }, () => navigate(to))
     } else if (o.opens) {
-      setOpened({ o, from: { x: r.left, y: r.top, width: r.width, height: r.height }, box: b, el })
+      // (e.detail is 0 when it was opened from the keyboard: no tap, so no spot)
+      setOpened({ o, from: { x: r.left, y: r.top, width: r.width, height: r.height }, box: b, el, at: e.detail ? { x: e.clientX, y: e.clientY } : null })
     } else if (o.tappable) {
       setTaps((t) => ({ ...t, [o.id]: (t[o.id] ?? 0) + 1 }))
     }
@@ -101,7 +102,7 @@ export function Home() {
         <RoomBackground stage={stage} />
         {placed.map(({ o, b }) => {
           const style: CSSProperties = { left: ox + b.x * k, top: oy + b.y * k, width: b.w * k, height: b.h * k }
-          const art = <o.Art taps={taps[o.id] ?? 0} w={b.w} h={b.h} layout={stage.layout} />
+          const art = <o.Art taps={taps[o.id] ?? 0} paused={!!opened} w={b.w} h={b.h} layout={stage.layout} />
           if (!o.to && !o.opens && !o.tappable) {
             return (
               <div key={o.id} className="obj pointer-events-none" style={style} aria-hidden="true">
@@ -153,6 +154,7 @@ export function Home() {
           from={opened.from}
           box={opened.box}
           layout={stage.layout}
+          at={opened.at}
           onClose={() => {
             opened.el.focus({ preventScroll: true })
             setOpened(null)

@@ -9,7 +9,7 @@ import { Legend, Problems, counts } from './parts'
 // A month of our together calendar. Days we were together are blue (days in a row join up
 // into a ribbon), extra special days have a little red heart, and a tiny dot means there's a
 // journal entry. Tap days to choose them (tap again to let go), or drag across a few
-// (dragSelect.ts: on a phone, hold a day for a moment first). Days before we met are faded and
+// (dragSelect.ts: on a phone, hold a day until it gives a soft pop, then slide). Days before we met are faded and
 // can't be chosen.
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -64,7 +64,8 @@ export function MonthView({ month, today, v, chosen, onTap, onChoose, onPrev, on
             <span key={i}>{w}</span>
           ))}
         </div>
-        <div ref={grid} className="grid grid-cols-7">
+        {/* (no text highlight or "copy" menu when a day is held on a phone) */}
+        <div ref={grid} className="grid grid-cols-7 select-none [-webkit-touch-callout:none]">
           {Array.from({ length: lead }, (_, i) => (
             <span key={`x${i}`} />
           ))}
@@ -136,7 +137,16 @@ function Day({
           aria-hidden="true"
         />
       )}
+      {entry && (
+        // the soft ring that spreads out when a day is held to start choosing (dragSelect.ts)
+        <span
+          data-halo
+          className="pointer-events-none absolute top-[7px] left-1/2 h-[38px] w-[38px] -translate-x-1/2 rounded-full bg-ink/20 opacity-0"
+          aria-hidden="true"
+        />
+      )}
       <span
+        data-face
         className={`absolute top-[7px] left-1/2 grid h-[38px] w-[38px] -translate-x-1/2 place-items-center rounded-full text-[15px] tabular-nums transition duration-200 ease-gentle ${
           isToday ? 'bg-ink-soft/85 font-semibold text-white' : entry ? 'text-ink group-hover:bg-ink/5' : 'text-ink-soft'
         } ${entry ? 'group-active:scale-95' : ''}`}

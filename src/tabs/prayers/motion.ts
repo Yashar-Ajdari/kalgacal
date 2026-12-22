@@ -113,6 +113,15 @@ export function slideAway(el: HTMLElement, dir: -1 | 1, dx: number, update: () =
   }
 }
 
+/**
+ * Something else has taken this finger over (choosing days by holding one and sliding): the
+ * swipes and pinches below leave it alone until it lifts, so nothing slides or zooms meanwhile.
+ * `from` is anything inside the stage.
+ */
+export function claimFinger(from: Element, pointerId: number) {
+  from.dispatchEvent(new CustomEvent<number>('pt-claim', { bubbles: true, detail: pointerId }))
+}
+
 export type Gestures = {
   /** can we go to the day (or month, or year) before (-1) or after (1)? */
   canStep: (dir: -1 | 1) => boolean
@@ -253,6 +262,12 @@ export function useGestures(
         e.preventDefault()
       }
     }
+    // a finger someone else has claimed (claimFinger): no swipe or pinch till all fingers lift
+    const claim = (e: Event) => {
+      if (!pts.has((e as CustomEvent<number>).detail)) return
+      if (mode === 'swipe' || mode === 'pinch') settle()
+      mode = 'done'
+    }
     // Safari on a phone: don't zoom the whole page when pinching here
     const noPageZoom = (e: Event) => e.preventDefault()
     const touch = navigator.maxTouchPoints > 0
@@ -262,6 +277,7 @@ export function useGestures(
     el.addEventListener('pointerup', up)
     el.addEventListener('pointercancel', up)
     el.addEventListener('click', click, true)
+    el.addEventListener('pt-claim', claim)
     if (touch) {
       el.addEventListener('gesturestart', noPageZoom)
       el.addEventListener('gesturechange', noPageZoom)
@@ -272,6 +288,7 @@ export function useGestures(
       el.removeEventListener('pointerup', up)
       el.removeEventListener('pointercancel', up)
       el.removeEventListener('click', click, true)
+      el.removeEventListener('pt-claim', claim)
       el.removeEventListener('gesturestart', noPageZoom)
       el.removeEventListener('gesturechange', noPageZoom)
     }

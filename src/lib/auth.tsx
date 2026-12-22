@@ -2,7 +2,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 
-export type Profile = { display_name: string; color: 'pink' | 'green' }
+export type Profile = {
+  display_name: string
+  color: 'pink' | 'green'
+  /** may change the TV's settings (just Yashar; 007_tv_settings.sql). Missing until that's been run. */
+  is_admin?: boolean
+}
 
 type AuthState = { session: Session | null; loading: boolean; profile: Profile | null }
 
@@ -21,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Who's logged in (name + colour), from the profiles table. Stays null if it can't be found.
+  // (All its columns, so it still works before a migration has added a new one.)
   const userId = state.session?.user.id
   useEffect(() => {
     setProfile(null)
@@ -28,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let live = true
     supabase
       .from('profiles')
-      .select('display_name, color')
+      .select('*')
       .eq('id', userId)
       .maybeSingle()
       .then(({ data }) => live && setProfile((data as Profile | null) ?? null))

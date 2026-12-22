@@ -277,6 +277,13 @@ function noteState(day: string): NoteState {
   return typing.has(day) || pending.has(`${day}|note`) ? 'saving' : 'saved'
 }
 
+/** Every day marked as together, oldest first (for the TV in the room). */
+function togetherDays() {
+  const list: string[] = []
+  for (const [day, e] of days) if (e.together) list.push(day)
+  return list.sort()
+}
+
 export type TogetherView = {
   /** signed-out = nobody's logged in (so nothing to show) */
   status: 'loading' | 'ready' | 'error' | 'setup' | 'signed-out'
@@ -284,10 +291,14 @@ export type TogetherView = {
   saveFailedAt: number
   entry: (day: string) => Entry
   noteState: (day: string) => NoteState
+  togetherDays: () => string[]
 }
 
 /** Our calendar: every day's marks and journal, kept up to date. */
 export function useTogether(): TogetherView {
   useSyncExternalStore(subscribe, getVersion, getVersion)
-  return { status: me ? status : 'signed-out', saveFailedAt, entry: get, noteState }
+  return { status: me ? status : 'signed-out', saveFailedAt, entry: get, noteState, togetherDays }
 }
+
+/** Start fetching the calendar now (from the room, so the TV has it ready when it's opened). */
+export const prefetchTogether = () => start()

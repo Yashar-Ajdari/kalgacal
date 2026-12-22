@@ -1,10 +1,12 @@
-import { Heart } from '../../components/Heart'
-import { At, C, SoftShadow, Svg, heartPath, sans, serif, useUid } from './kit'
+import { useEffect } from 'react'
+import { prefetchTogether } from '../../lib/together'
+import { prefetchTv } from '../../lib/tv'
+import { TvScreen } from '../tv/TvScreen'
 import type { ArtProps } from '../objects'
+import { At, C, SoftShadow, Svg, useUid } from './kit'
 
-// A little round retro TV on a wooden cabinet. Tap it to switch it on and flick through its
-// few channels; tap past the last one to switch it off again.
-// (Later: film night invites can live on here.)
+// A little round retro TV on a wooden cabinet, always on, playing our little channel
+// (src/home/tv/TvScreen.tsx). A tap flicks it over to the next channel.
 
 const W = 172
 const H = 234
@@ -12,20 +14,17 @@ const H = 234
 /** The screen, in the drawing's units. */
 const SCREEN = { x: 31, y: 39, w: 86, h: 82 }
 
-const CHANNELS = [Us, Moon, FilmNight]
-
-export function Tv({ taps }: ArtProps) {
+export function Tv({ taps, paused }: ArtProps) {
   const id = useUid()
-  const channel = taps % (CHANNELS.length + 1) // 0 = off
-  const Show = channel ? CHANNELS[channel - 1] : null
+
+  // start fetching what the TV shows (which channels are on, our calendar)
+  useEffect(() => {
+    prefetchTv()
+    prefetchTogether()
+  }, [])
 
   return (
     <>
-      {/* a warm glow on the wall when it's on */}
-      <At W={W} H={H} x={-30} y={-6} w={208} h={170} className="pointer-events-none transition-opacity duration-700" style={{ opacity: channel ? 1 : 0 }}>
-        <div className="h-full w-full rounded-full" style={{ background: 'radial-gradient(closest-side, rgb(250 214 200 / .55), rgb(250 214 200 / 0))' }} />
-      </At>
-
       <Svg W={W} H={H}>
         <defs>
           <linearGradient id={`${id}-body`} x1="0" y1="0" x2="0" y2="1">
@@ -60,7 +59,7 @@ export function Tv({ taps }: ArtProps) {
         {[101, 107, 113].map((y) => (
           <path key={y} d={`M132 ${y}h14`} stroke="#dcc2ae" strokeWidth="2.4" strokeLinecap="round" />
         ))}
-        <circle cx="139" cy="123" r="2.2" fill={channel ? C.green : '#d9c4b4'} style={{ transition: 'fill 400ms' }} />
+        <circle cx="139" cy="123" r="2.2" fill={C.green} />
         {/* feet */}
         <rect x="36" y="135" width="12" height="8" rx="3" fill="#dcc2ae" />
         <rect x="124" y="135" width="12" height="8" rx="3" fill="#dcc2ae" />
@@ -79,15 +78,8 @@ export function Tv({ taps }: ArtProps) {
 
       {/* the screen */}
       <At W={W} H={H} {...SCREEN} className="overflow-hidden" style={{ borderRadius: '16% / 17%', containerType: 'size' }}>
-        <div
-          className="absolute inset-0 transition-opacity duration-500"
-          style={{ background: 'linear-gradient(160deg, #d7dfd6, #c3cec3)', opacity: channel ? 0 : 1 }}
-        />
-        {Show && (
-          <div key={channel} className="tv-channel absolute inset-0">
-            <Show />
-          </div>
-        )}
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg, #d7dfd6, #c3cec3)' }} />
+        <TvScreen taps={taps} still={!!paused} />
         {/* glass sheen */}
         <div
           className="pointer-events-none absolute inset-0"
@@ -95,72 +87,5 @@ export function Tv({ taps }: ArtProps) {
         />
       </At>
     </>
-  )
-}
-
-const caption = 'absolute inset-x-0 bottom-[9%] text-center leading-none'
-
-function Us() {
-  return (
-    <div className="absolute inset-0" style={{ background: 'linear-gradient(170deg, #fde9e1, #f9d9dc)' }}>
-      <div className="idle bob absolute left-[22%] top-[22%] text-pink" style={{ width: '26%', ['--t' as string]: '2.6s' }}>
-        <Heart size={100} className="h-auto w-full" />
-      </div>
-      <div className="idle bob absolute right-[22%] top-[22%] text-green" style={{ width: '26%', ['--t' as string]: '2.6s', animationDelay: '-1.3s' }}>
-        <Heart size={100} className="h-auto w-full" />
-      </div>
-      <p className={caption} style={{ ...serif, fontSize: '13cqw', color: C.ink }}>
-        us
-      </p>
-    </div>
-  )
-}
-
-function Moon() {
-  const stars = [
-    [18, 22, 0],
-    [72, 16, 1.2],
-    [82, 44, 0.5],
-    [26, 52, 2],
-    [58, 30, 2.6],
-  ]
-  return (
-    <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, #c9c5e6, #e7dcef)' }}>
-      {stars.map(([x, y, d], i) => (
-        <div
-          key={i}
-          className="idle twinkle absolute rounded-full bg-white"
-          style={{ left: `${x}%`, top: `${y}%`, width: '4%', height: '4%', animationDelay: `-${d}s`, ['--t' as string]: '3.4s' }}
-        />
-      ))}
-      <svg viewBox="0 0 40 40" className="absolute left-[33%] top-[16%] w-[34%]" aria-hidden="true">
-        <path d="M27 31A14 14 0 1 1 22 6a11 11 0 0 0 5 25z" fill="#fff8e9" />
-      </svg>
-      <p className={caption} style={{ ...sans, fontSize: '9cqw', color: '#6e6690' }}>
-        the moon says hi
-      </p>
-    </div>
-  )
-}
-
-function FilmNight() {
-  return (
-    <div className="absolute inset-0" style={{ background: 'linear-gradient(170deg, #f7ebdf, #f1dfcf)' }}>
-      <svg viewBox="0 0 40 40" className="absolute left-[34%] top-[12%] w-[32%]" aria-hidden="true">
-        {/* a little popcorn box */}
-        <circle cx="13" cy="12" r="5" fill="#fff9ef" />
-        <circle cx="20" cy="9" r="5.5" fill="#fff9ef" />
-        <circle cx="27" cy="12" r="5" fill="#fff9ef" />
-        <path d="M9 14h22l-3 22H12z" fill="#fff" />
-        <path d="M13 14l1.5 22M20 14v22M27 14l-1.5 22" stroke={C.pink} strokeWidth="2.6" />
-        <path d={heartPath(7)} transform="translate(20 25)" fill={C.pinkDeep} />
-      </svg>
-      <p className={caption} style={{ ...serif, fontSize: '11cqw', color: C.ink, bottom: '20%' }}>
-        film night
-      </p>
-      <p className={caption} style={{ ...sans, fontSize: '7.5cqw', color: C.inkSoft }}>
-        coming soon
-      </p>
-    </div>
   )
 }

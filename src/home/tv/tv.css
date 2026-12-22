@@ -1,0 +1,294 @@
+/* The TV in the room (TvScreen.tsx and the scenes next to it). Only transform and opacity ever
+   move. Everything that loops is also `idle`, so it holds still while something's opened up
+   big in the room, and with reduced motion it simply rests (home.css). So are the little
+   moments in the love scenes that play once (a lean, a heart floating up), which rest in their
+   starting pose. Inside the scenes' drawings, px means the drawing's own units. */
+
+/* flicking over to the next channel, like an old set: the picture settles in from a little
+   squashed, under a soft flash with a band of light rolling down. Quick and gentle. */
+.tv-switch-in {
+  animation: tv-switch-in 340ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes tv-switch-in {
+  0% {
+    opacity: 0.4;
+    transform: scale(1.035, 0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tv-flicker {
+  opacity: 0;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.4);
+  animation: tv-flicker 300ms ease-out;
+}
+.tv-flicker::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0), rgb(255 255 255 / 0.75) 45% 55%, rgb(255 255 255 / 0));
+  transform: translateY(100%) scaleY(0.35);
+  animation: tv-roll 300ms ease-in;
+}
+@keyframes tv-flicker {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tv-roll {
+  from {
+    transform: translateY(-60%) scaleY(0.35);
+  }
+  to {
+    transform: translateY(100%) scaleY(0.35);
+  }
+}
+
+/* ---- in the scenes ------------------------------------------------------------------ */
+
+.tv-rock {
+  animation: tv-rock var(--t, 5s) ease-in-out infinite;
+}
+@keyframes tv-rock {
+  0%,
+  100% {
+    transform: rotate(-1.8deg);
+  }
+  50% {
+    transform: rotate(1.8deg);
+  }
+}
+
+.tv-rain {
+  animation: tv-rain var(--t, 1.1s) linear infinite;
+}
+@keyframes tv-rain {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(118px);
+  }
+}
+
+.tv-ripple {
+  opacity: 0;
+  animation: tv-ripple var(--t, 1.8s) ease-out infinite;
+}
+@keyframes tv-ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.tv-twinkle {
+  animation: tv-twinkle var(--t, 3s) ease-in-out infinite;
+}
+@keyframes tv-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.tv-steam {
+  opacity: 0;
+  animation: tv-steam var(--t, 3.4s) ease-out infinite;
+}
+@keyframes tv-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  30% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+}
+
+/* flames: drawn standing on their base, so they flicker from there */
+.tv-flame {
+  animation: tv-flame var(--t, 1.6s) ease-in-out infinite;
+}
+@keyframes tv-flame {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(0.92, 1.08) rotate(-2deg);
+  }
+  60% {
+    transform: scale(1.05, 0.94) rotate(1.5deg);
+  }
+  80% {
+    transform: scale(0.97, 1.04);
+  }
+}
+
+.tv-glow {
+  animation: tv-glow var(--t, 3s) ease-in-out infinite;
+}
+@keyframes tv-glow {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.tv-ember {
+  opacity: 0;
+  animation: tv-ember var(--t, 3s) ease-out infinite;
+}
+@keyframes tv-ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 3px), -24px);
+  }
+}
+
+/* a raindrop on the glass: rests a while, then slides down */
+.tv-drop {
+  animation: tv-drop var(--t, 6s) ease-in infinite;
+}
+@keyframes tv-drop {
+  0%,
+  45% {
+    opacity: 0.95;
+    transform: translateY(0);
+  }
+  92% {
+    opacity: 0.95;
+    transform: translateY(var(--fall, 26px));
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--fall, 26px));
+  }
+}
+
+/* snowflakes: each rests where it's drawn (--y is how far down it is), and falls through */
+.tv-snow {
+  animation: tv-snow var(--t, 9s) linear infinite;
+}
+@keyframes tv-snow {
+  from {
+    transform: translate(0, calc((var(--y) + 6) * -1px));
+  }
+  50% {
+    transform: translate(3.5px, calc((52 - var(--y)) * 1px));
+  }
+  to {
+    transform: translate(0, calc((110 - var(--y)) * 1px));
+  }
+}
+
+.tv-window {
+  animation: tv-window var(--t, 6s) ease-in-out infinite;
+}
+@keyframes tv-window {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+/* ---- little moments in the love scenes, each played once ---------------------------- */
+
+/* a heart floating up */
+.tv-heart-once {
+  opacity: 0;
+  animation: tv-heart-once 4.5s ease-out both;
+}
+@keyframes tv-heart-once {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.5);
+  }
+  14% {
+    opacity: 0.95;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-17px) scale(1.06);
+  }
+}
+
+/* a shooting star */
+.tv-shoot-once {
+  opacity: 0;
+  animation: tv-shoot-once 1.5s ease-in both;
+}
+@keyframes tv-shoot-once {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  18% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(36px, 13px);
+  }
+}
+
+/* she leans in towards him, turning about her feet (--to: how far) */
+.tv-lean {
+  animation: tv-lean 2.4s ease-in-out both;
+}
+@keyframes tv-lean {
+  to {
+    transform: rotate(var(--to, -7deg));
+  }
+}
+
+/* the sky warming and the sun going down behind the hill */
+.tv-dusk {
+  opacity: 0;
+  animation: tv-dusk 13s 0.5s ease-in-out both;
+}
+@keyframes tv-dusk {
+  to {
+    opacity: 0.8;
+  }
+}
+.tv-sink {
+  animation: tv-sink 14s ease-in-out both;
+}
+@keyframes tv-sink {
+  to {
+    transform: translateY(10px);
+  }
+}

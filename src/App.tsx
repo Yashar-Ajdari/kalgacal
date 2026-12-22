@@ -10,6 +10,7 @@ import { Prayers } from './tabs/Prayers'
 import { Together } from './tabs/Together'
 import { Book } from './tabs/Book'
 import { Play } from './tabs/Play'
+import { Admin } from './pages/Admin'
 import { Heart } from './components/Heart'
 import { WelcomeProvider } from './components/welcome/welcome'
 
@@ -50,6 +51,8 @@ function Routed() {
           <Route path="/book" element={<Book />} />
           {/* not in the room yet (an arcade machine, one day) */}
           <Route path="/play" element={<Play />} />
+          {/* Yashar's admin page (the TV's slides), from the room's "•••" menu: only he sees it */}
+          <Route path="/admin" element={<Admin />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

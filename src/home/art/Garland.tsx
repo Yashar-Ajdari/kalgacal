@@ -1,23 +1,74 @@
-import { C, Svg } from './kit'
+import { useSayings, type Saying } from '../../lib/sayings'
 import type { ArtProps } from '../objects'
+import { C, Svg } from './kit'
 
 // A string of tiny fairy lights pinned across the top of the wall, softly twinkling.
 // It stretches to whatever width the room gives it (the box is in room units).
 //
-// Two tiny white notes hang from it, side by side between two bulbs. From the room they're
-// just little white specks; tap the lights (or pinch to zoom in) and they can be read.
-// "georgeous" is spelled that way ON PURPOSE (an inside joke): never correct it.
+// Our little sayings hang from it on tiny white notes, spread out along the string between
+// the bulbs (src/lib/sayings.ts: we add them from the ••• menu). From the room they're just
+// little white specks; tap the lights and they can be read (src/home/LightsCloseUp.tsx).
+// Each is written exactly as we wrote it, never "corrected".
 
 const COLORS = ['#f3a6b9', '#ffe2b0', '#a3d2a7']
 
-/** The notes, in room units: how wide, how far below the string they hang, and their tilt. */
-export const NOTES = [
-  { text: 'georgeous', w: 9.6, h: 4.4, dx: -5.3, drop: 1.5, tilt: -5, t: '6.5s', delay: '0s' },
-  { text: 'butt ahh', w: 8.2, h: 4.4, dx: 4.7, drop: 3.1, tilt: 6, t: '7.6s', delay: '-2.4s' },
-] as const
+/** the writing on the notes, in room units */
+const FONT = 1.95
+const LINE = 2.25
+const EMOJI = /\p{Extended_Pictographic}/u
+
+/** A note's writing is at most this wide before it goes onto two lines, in room units. */
+const ONE_LINE = 10.5
+
+/** About how wide a line is in the notes' writing (Fraunces italic), in room units. */
+function lineWidth(text: string) {
+  let em = 0
+  for (const ch of text) {
+    if (EMOJI.test(ch)) em += 1.25
+    else if ('iljtfr .,\''.includes(ch)) em += 0.31
+    else if ('mw'.includes(ch)) em += 0.75
+    else if (ch === 's') em += 0.45
+    else if (ch >= 'A' && ch <= 'Z') em += 0.62
+    else em += 0.53
+  }
+  return em * FONT
+}
+
+/** A saying's lines: one, or two of about the same width if it's long. */
+function linesOf(text: string) {
+  if (text.includes('\n')) return text.split('\n')
+  if (lineWidth(text) <= ONE_LINE || !text.includes(' ')) return [text]
+  let best = [text]
+  let widest = Infinity
+  for (let i = text.indexOf(' '); i !== -1; i = text.indexOf(' ', i + 1)) {
+    const two = [text.slice(0, i), text.slice(i + 1)]
+    const w = Math.max(...two.map(lineWidth))
+    if (w < widest) {
+      widest = w
+      best = two
+    }
+  }
+  return best
+}
+
+export type Note = {
+  key: string
+  lines: string[]
+  emoji: boolean
+  /** where its thread is tied to the string (the middle of the note) */
+  x: number
+  y: number
+  w: number
+  h: number
+  /** how far below the string it hangs, its tilt, and its gentle sway */
+  drop: number
+  tilt: number
+  t: string
+  delay: string
+}
 
 /** Where everything goes along the string, for a garland w × h room units big. */
-export function garlandGeometry(w: number, h: number) {
+export function garlandGeometry(w: number, h: number, sayings: Saying[][]) {
   const nail = 6
   const sag = Math.min(h - 26, 24)
   const sags = Math.max(2, Math.round(w / 280))
@@ -37,15 +88,129 @@ export function garlandGeometry(w: number, h: number) {
       bulbs.push({ x, y, i: bulbs.length })
     }
   }
+  /** how far down the string is at x */
+  const stringY = (x: number) => {
+    const t = (((x - nail) % span) + span) % span / span
+    return nail + 4 * sag * t * (1 - t)
+  }
+  return { nail, curves, bulbs, notes: hangNotes(sayings, w, nail, span, sags, bulbs, stringY) }
+}
 
-  // the notes hang at the bottom of one of the dips (left of the middle), between two bulbs
-  const dip = Math.max(0, Math.floor(sags / 2) - 1)
-  const spot = { x: nail + (dip + 0.5) * span, y: nail + sag }
-  return { nail, curves, bulbs, spot }
+/**
+ * Spreads the notes along the string, in order, evenly, never over a bulb or where two dips
+ * meet. On a long string (a laptop) they gather in the middle rather than drifting far apart.
+ */
+function hangNotes(sayings: Saying[][], w: number, nail: number, span: number, sags: number, bulbs: { x: number }[], stringY: (x: number) => number): Note[] {
+  // each note's size, and the groups that hang together
+  let i = 0
+  const groups = sayings.map((group) =>
+    group.map(({ id, text }) => {
+      const lines = linesOf(text)
+      const emoji = lines.length === 1 && [...lines[0]].every((ch) => EMOJI.test(ch) || ch === '\u200d' || ch === '\ufe0f')
+      const nw = Math.max(4.4, Math.max(...lines.map(lineWidth)) + 1.1)
+      return { id, lines, emoji, w: nw, h: 4.4 + (lines.length - 1) * LINE, i: i++ }
+    }),
+  )
+  const PAIR_GAP = 1.4
+  const items = groups.map((g) => ({ notes: g, w: g.reduce((a, n) => a + n.w, 0) + PAIR_GAP * (g.length - 1) }))
+
+  // the stretches of string free to hang notes from
+  const blocked = [...bulbs.map((b) => [b.x - 3.4, b.x + 3.4]), ...Array.from({ length: sags - 1 }, (_, s) => [nail + (s + 1) * span - 3, nail + (s + 1) * span + 3])].sort((a, b) => a[0] - b[0])
+  const free = (from: number, to: number) => {
+    const out: [number, number][] = []
+    let a = from
+    for (const [b0, b1] of blocked) {
+      if (b1 <= a || b0 >= to) continue
+      if (b0 > a) out.push([a, b0])
+      a = Math.max(a, b1)
+    }
+    if (a < to) out.push([a, to])
+    return out
+  }
+
+  // places the items left to right with `gap` between them; null if they don't all fit
+  const place = (stretches: [number, number][], gap: number) => {
+    const runs: { at: [number, number]; items: typeof items }[] = stretches.map((at) => ({ at, items: [] }))
+    let k = 0
+    let used = gap / 2
+    for (const it of items) {
+      while (k < runs.length && runs[k].at[0] + used + it.w + gap / 2 > runs[k].at[1]) {
+        k++
+        used = gap / 2
+      }
+      if (k === runs.length) return null
+      runs[k].items.push(it)
+      used += it.w + gap
+    }
+    return runs
+  }
+
+  const MIN_GAP = 1.2
+  const MAX_GAP = 9
+  const from = nail + 4
+  const to = w - nail - 4
+  let runs = place(free(from, to), MAX_GAP)
+  if (runs) {
+    // room to spare: gather them around the middle, as close as MAX_GAP allows
+    let lo = 0
+    let hi = (to - from) / 2
+    for (let n = 0; n < 30; n++) {
+      const half = (lo + hi) / 2
+      if (place(free(w / 2 - half, w / 2 + half), MAX_GAP)) hi = half
+      else lo = half
+    }
+    runs = place(free(w / 2 - hi, w / 2 + hi), MAX_GAP)!
+  } else {
+    // the whole string: as far apart as they'll go
+    let lo = MIN_GAP
+    let hi = MAX_GAP
+    for (let n = 0; n < 30; n++) {
+      const gap = (lo + hi) / 2
+      if (place(free(from, to), gap)) lo = gap
+      else hi = gap
+    }
+    runs = place(free(from, to), lo) ?? place(free(from, to), 0)!
+  }
+
+  // each stretch's notes sit evenly spaced across it
+  const notes: Note[] = []
+  for (const run of runs!) {
+    if (!run.items.length) continue
+    const total = run.items.reduce((a, it) => a + it.w, 0)
+    const len = run.at[1] - run.at[0]
+    const gap = (len - total) / run.items.length
+    let x = run.at[0] + gap / 2
+    for (const it of run.items) {
+      const pair = it.notes.length > 1
+      for (const [j, n] of it.notes.entries()) {
+        const cx = x + n.w / 2
+        // a little variety in how each hangs; a pair leans in towards each other and sways together
+        const lead = it.notes[0].i
+        const side = n.i % 2 ? 1 : -1
+        notes.push({
+          key: n.id,
+          lines: n.lines,
+          emoji: n.emoji,
+          x: cx,
+          y: stringY(cx),
+          w: n.w,
+          h: n.h,
+          drop: pair ? 1.6 : 1.2 + ((n.i * 0.618) % 1) * 2,
+          tilt: pair ? (j === 0 ? -4 : 4) : side * (3 + ((n.i * 0.37) % 1) * 3.5),
+          t: `${(6 + (((pair ? lead : n.i) * 0.73) % 1) * 2.5).toFixed(2)}s`,
+          delay: `-${(((pair ? lead : n.i) * 1.9) % 7).toFixed(2)}s`,
+        })
+        x += n.w + PAIR_GAP
+      }
+      x += gap - PAIR_GAP
+    }
+  }
+  return notes
 }
 
 export function Garland({ w, h, closeUp = false }: ArtProps & { closeUp?: boolean }) {
-  const { nail, curves, bulbs, spot } = garlandGeometry(w, h)
+  const { groups } = useSayings()
+  const { nail, curves, bulbs, notes } = garlandGeometry(w, h, groups)
   // up close the string and stems are drawn finer, so they don't look like rope
   const line = closeUp ? 0.26 : 1.1
   const stem = closeUp ? 0.5 : 1.6
@@ -95,19 +260,21 @@ export function Garland({ w, h, closeUp = false }: ArtProps & { closeUp?: boolea
           />
         )
       })}
-      {NOTES.map((n) => {
+      {notes.map((n) => {
         const boxH = n.drop + n.h + 1
-        const r = n.h * 0.1 // corner
-        const f = n.h * 0.22 // folded corner
+        const r = 0.44 // corner
+        const f = 0.97 // folded corner
         const top = n.drop
+        // the lines of writing, centred on the note
+        const mid = top + n.h / 2 + 1.06
         return (
           // each note sways from where its thread is tied to the string
           <div
-            key={n.text}
+            key={n.key}
             className="idle sway pointer-events-none absolute"
             style={{
-              left: `${((spot.x + n.dx - n.w / 2) / w) * 100}%`,
-              top: `${((spot.y - 0.3) / h) * 100}%`,
+              left: `${((n.x - n.w / 2) / w) * 100}%`,
+              top: `${((n.y - 0.3) / h) * 100}%`,
               width: `${(n.w / w) * 100}%`,
               height: `${(boxH / h) * 100}%`,
               transformOrigin: '50% 0',
@@ -124,16 +291,19 @@ export function Garland({ w, h, closeUp = false }: ArtProps & { closeUp?: boolea
                 <path d={`M${r} ${top}H${n.w - f}L${n.w} ${top + f}V${top + n.h - r}a${r} ${r} 0 0 1-${r} ${r}H${r}a${r} ${r} 0 0 1-${r}-${r}V${top + r}a${r} ${r} 0 0 1 ${r}-${r}z`} fill="#fffefc" />
                 <path d={`M${n.w - f} ${top}v${f}H${n.w}z`} fill="#efe6e0" />
                 <circle cx={n.w / 2} cy={top + 0.6} r=".24" fill="none" stroke={C.inkSoft} strokeOpacity=".45" strokeWidth=".12" />
-                <text
-                  x={n.w / 2}
-                  y={top + n.h * 0.74}
-                  textAnchor="middle"
-                  fontSize="1.95"
-                  fill="#857a75"
-                  style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontWeight: 450 }}
-                >
-                  {n.text}
-                </text>
+                {n.emoji ? (
+                  <text x={n.w / 2} y={top + n.h / 2 + 0.95} textAnchor="middle" fontSize="2.5" style={{ fontFamily: '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif' }}>
+                    {n.lines[0]}
+                  </text>
+                ) : (
+                  <text textAnchor="middle" fontSize={FONT} fill="#857a75" style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontWeight: 450 }}>
+                    {n.lines.map((line, k) => (
+                      <tspan key={k} x={n.w / 2} y={mid + (k - (n.lines.length - 1) / 2) * LINE}>
+                        {line}
+                      </tspan>
+                    ))}
+                  </text>
+                )}
               </g>
             </svg>
           </div>

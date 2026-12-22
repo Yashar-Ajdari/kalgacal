@@ -13,8 +13,8 @@ import { YearView } from './together/YearView'
 // Our "together" calendar, opened by tapping the calendar on the wall in the room.
 //
 //   Month: days we were together are blue, extra special ones have a red heart. Tap days to
-//          choose them (tap again to let go), or drag across a few (on a phone: hold one for a
-//          moment, then slide), then mark them underneath: Together, or Special. With just one day chosen, its journal is there too, to write what we did.
+//          choose them (tap again to let go), or drag across a few (on a phone: hold one till it
+//          gives a soft pop, then slide; the month stays put meanwhile), then mark them underneath: Together, or Special. With just one day chosen, its journal is there too, to write what we did.
 //   Year:  the whole year at a glance. Tap a month to open it.
 //
 // Switch with Month / Year at the top, or pinch on a phone: it zooms just like the prayer

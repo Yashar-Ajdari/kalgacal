@@ -92,6 +92,17 @@ button.obj.tap-drawing {
   }
 }
 
+/* the fairy lights up close: a strip you swipe along, with no scrollbar */
+.lights-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.lights-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 /* ---- idle details: always gently moving --------------------------------------------- */
 
 .sway {
@@ -306,16 +317,6 @@ button.obj.tap-drawing {
   100% {
     opacity: 0;
     transform: translateY(-260%) scale(1.15);
-  }
-}
-
-.tv-channel {
-  animation: tv-in 450ms ease-out;
-}
-@keyframes tv-in {
-  from {
-    opacity: 0;
-    transform: scale(1.04);
   }
 }
 

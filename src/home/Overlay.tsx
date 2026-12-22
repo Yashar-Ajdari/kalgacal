@@ -16,6 +16,8 @@ export type OpenProps = {
   /** its box in room units */
   box: { x: number; y: number; w: number; h: number }
   layout: Layout
+  /** where it was tapped, in pixels (not when opened from the keyboard) */
+  at?: { x: number; y: number } | null
   onClose: () => void
 }
 
